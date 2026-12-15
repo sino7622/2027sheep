@@ -1,0 +1,614 @@
+﻿<!doctype html>
+<html lang="zh-Hant">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>小羊回家團圓小遊戲</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;min-height:100dvh;background:#f7eedb radial-gradient(#d9c7a75c 1px,transparent 1px) 0 0/13px 13px;color:#374536;font:16px/1.45 system-ui,sans-serif}
+main{max-width:440px;margin:auto;padding:14px 12px 18px}
+header{text-align:center;margin-bottom:12px}
+h1{font-family:Georgia,"Noto Serif TC",serif;font-size:clamp(26px,7vw,35px);margin:0;color:#782e2b}
+nav{display:flex;justify-content:center;gap:7px;margin-top:7px}
+nav span{width:24px;height:24px;display:grid;place-items:center;border-radius:50%;font-size:13px;background:#e8ddc4}
+nav .current{background:#a64436;color:white}nav .done{background:#50754b;color:white}
+.card{background:#fffaf0;border:1px solid #dfceb1;border-radius:19px;box-shadow:0 5px 0 #e5d4b7;padding:11px 12px}
+h2{margin:0;font-size:20px}p{margin:3px 0 8px}
+#sheepName{font-size:14px;font-weight:700;color:#70443a}#reunion{text-align:center}
+#instruction,#count,#status{font-size:14px}#status{min-height:22px;color:#794238;margin:5px 0}
+#count{font-weight:700;color:#486744;margin:6px 0 0}
+canvas{display:block;width:100%;height:auto;border-radius:12px;touch-action:none;background:#dee7bd}
+.actions,.arrows{display:flex;gap:7px;margin-top:6px}.actions>*{flex:1}
+.arrows{justify-content:center}
+button,a.download{font:inherit;font-weight:700;border:0;border-radius:10px;padding:6px 10px;min-height:44px;cursor:pointer;color:#494836;background:#f0e6d0;text-align:center;text-decoration:none}
+.arrows button{width:52px;font-size:23px;background:#e1ead3;color:#355037;touch-action:manipulation}
+.primary,a.download{color:white;background:#a44135}button:disabled{opacity:.48;cursor:default}
+button:focus-visible,a:focus-visible,canvas:focus-visible{outline:3px solid #356c92;outline-offset:3px}
+#reward{text-align:center}#poster{display:block;width:min(100%,245px);height:auto;margin:10px auto;border-radius:5px}small{display:block;margin-top:8px;color:#605744}
+[hidden]{display:none!important}
+</style>
+<main>
+<header><h1>小羊回家團圓小遊戲</h1><nav id="progress" aria-label="關卡進度"></nav></header>
+<section class="card" id="play">
+<h2 id="levelTitle"></h2>
+<p id="sheepName"></p>
+<p id="instruction"></p>
+<canvas id="board" width="720" height="560" tabindex="0" aria-label="推磚棋盤，可用方向鍵移動" aria-describedby="instruction count"></canvas>
+<p id="count"></p>
+<p id="status" role="status"></p>
+<div class="arrows" id="arrows" aria-label="移動小羊">
+<button type="button" data-move="L" aria-label="向左">←</button>
+<button type="button" data-move="U" aria-label="向上">↑</button>
+<button type="button" data-move="D" aria-label="向下">↓</button>
+<button type="button" data-move="R" aria-label="向右">→</button>
+</div>
+<div class="actions"><button id="undo">復原</button><button id="reset">重來</button><button id="hint">提示</button><button class="primary" id="next" hidden>下一關</button></div>
+</section>
+<section class="card" id="reunion" hidden>
+<h2 id="reunionTitle" tabindex="-1">六隻小羊回家了！</h2>
+<canvas id="reunionBoard" width="720" height="500" aria-label="六隻小羊在掛滿燈籠的羊圈前團聚"></canvas>
+<p>紅帽、綠鈴、藍角、紫花、暖耳和星星，團圓過年。</p>
+<div class="actions"><button class="primary" id="claim">抽春聯</button></div>
+<p id="claimStatus" role="status"></p>
+</section>
+<section class="card" id="reward" hidden>
+<h2>小羊送你一張春聯！</h2>
+<p>每次通關隨機送一張，共六款可以蒐集。</p>
+<p id="collection" role="status"></p>
+<img id="poster" width="720" height="1080" alt="">
+<div class="actions"><a class="download" id="download">下載春聯</a><button id="share" hidden>分享／儲存</button><button id="replay">再抽一組關卡</button></div>
+<small id="saveStatus" role="status">也可以長按春聯圖片儲存。</small>
+</section>
+</main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id);
+const canvas=$('board');
+const g=canvas.getContext('2d');
+const levels=[
+  {title:'石墩岔路', hint:'石墩堵住了左邊的直路。先從旁邊繞到上方，替兩塊磚留出轉向的空間。'},
+  {title:'雙踏板開門', hint:'左邊的磚正對著窄木板。先把它往右挪，再繞去它下方。'},
+  {title:'三排深水', hint:'先送中間的磚下水，再從右側繞過窄木板搬右邊的磚。', water:true},
+  {title:'單向柵門', hint:'下方的箭頭只准往右。先往上繞，從左邊進入下方凹槽附近。'},
+  {title:'四磚年貨庫', hint:'從起點往右走三步，把底排的磚推到最右邊的凹槽，再往上走。'},
+  {title:'水門倉庫', hint:'要留兩塊磚壓住踏板，另外兩塊用來填門後的水。', water:true, rows:["#########","####H####","####W####","####W####","####G####","# P   P #","# B B B #","#   B   #","#   S   #","#########"],
+    nextRoom:{title:'最後一渡', hint:'先從最右邊繞上岸，把右側的磚往左推一格。起點右邊有個凹槽，記得留一塊磚給它。', water:true}}
+];
+const variants=[
+  [
+    "########/# .   H#/# X #  #/# B S  #/#  B . #/#      #/########",
+    "########/#  .  H#/# X #  #/# B S  #/#  B . #/#      #/########",
+    "########/# .   H#/# X #. #/# B S  #/#  B   #/#      #/########",
+    "########/#    .H#/# X #  #/# B S. #/#  B   #/#      #/########",
+    "########/# .   H#/#   #  #/# B S  #/# XB . #/#      #/########",
+    "########/# .   H#/# X #  #/# B S  #/#  B   #/#     .#/########"
+  ],
+  [
+    "#########/#H     X#/######G##/# P    P#/# N B   #/# B  #  #/#   S   #/#########",
+    "#########/#H     X#/######G##/# P    P#/# N     #/# BB #  #/#   S   #/#########",
+    "#########/#H     X#/######G##/# P     #/# N   P #/# B  #B #/#   S   #/#########",
+    "#########/#H     X#/######G##/# P B  P#/# N     #/# B  #  #/#   S   #/#########",
+    "#########/#H     X#/######G##/# P     #/# N  P  #/# BB #  #/#   S   #/#########",
+    "#########/#H      #/######G##/# P    P#/# N B  X#/# B  #  #/#   S   #/#########"
+  ],
+  [
+    "#########/####H####/#WWWWWWW#/#WWWWWWW#/#WWWWWWW#/# B   B #/#  XBN  #/#   S   #/#########",
+    "#########/####H####/#WWWWWWW#/#WWWWWWW#/#WWWWWWW#/# B   BN#/#  XB   #/#   S   #/#########",
+    "#########/####H####/#WWWWWWW#/#WWWWWWW#/#WWWWWWW#/# B     #/#  XBNB #/#   S   #/#########",
+    "#########/####H####/#WWWWWWW#/#WWWWWWW#/#WWWWWWW#/# B   B #/#  XB N #/#   S   #/#########",
+    "#########/####H####/#WWWWWWW#/#WWWWWWW#/#WWWWWWW#/# B   B #/# B  NX #/#   S   #/#########",
+    "#########/####H####/#WWWWWWW#/#WWWWWWW#/#WWWWWWW#/# B   B #/#  XB   #/#  NS   #/#########"
+  ],
+  [
+    "########/#   . H#/# # #  #/# B BN #/# X #  #/#  .> S#/########",
+    "########/#   . H#/# # #  #/# B.B  #/# X #  #/#   >NS#/########",
+    "########/#   . H#/# # #  #/# B.BN #/# X #  #/#   > S#/########",
+    "########/#   . H#/# # #  #/# B BN #/#X  #  #/#  .> S#/########",
+    "########/#   .NH#/# # #  #/# B B  #/# X #  #/#  .> S#/########",
+    "########/#   . H#/# # #  #/# B B  #/# X #N #/#  .> S#/########"
+  ],
+  [
+    "#########/# .    H#/#   ##  #/# BX   .#/## B B  #/#   #   #/# S B.. #/#########",
+    "#########/# .    H#/#   ##  #/# BX   .#/##   B  #/#   #B  #/# S B.. #/#########",
+    "#########/# .    H#/#   ##  #/# B    .#/##XB B  #/#   #   #/# S B.. #/#########",
+    "#########/# .    H#/#   ##  #/# BX   .#/## B.B  #/#   #   #/# S B . #/#########",
+    "#########/# .    H#/#   ##  #/# BX   .#/## B B  #/#   #   #/# SB .. #/#########",
+    "#########/# .    H#/#   ##  #/# BX   .#/## B B. #/#   #   #/# S B . #/#########"
+  ],
+  [
+    "#########/#####H###/#WWWWWWW#/#WWWWWWW#/#WWWWWWW#/# B   B #/# BBXN< #/#   S.  #/#########",
+    "#########/#####H###/#WWWWWWW#/#WWWWWWW#/#WWWWWWW#/# B . B #/# BBXN< #/#   S   #/#########",
+    "#########/#####H###/#WWWWWWW#/#WWWWWWW#/#WWWWWWW#/#NB   B #/# BBX < #/#   S.  #/#########",
+    "#########/#####H###/#WWWWWWW#/#WWWWWWW#/#WWWWWWW#/#     B #/# BBXN< #/# B S.  #/#########",
+    "#########/#####H###/#WWWWWWW#/#WWWWWWW#/#WWWWWWW#/# B   B #/# BBXN< #/#  .S   #/#########",
+    "#########/#####H###/#WWWWWWW#/#WWWWWWW#/#WWWWWWW#/# B     #/# BBXN< #/#   SB. #/#########"
+  ]
+].map(group=>group.map(board=>board.split('/')));
+const progressKey='sheep-puzzle-six-level-progress';
+const variantsKey='sheep-puzzle-variant-set';
+const variantHints=[
+  '先看哪一塊磚有空間轉向。貼到牆邊就只能沿牆推。',
+  '先找出哪些位置能站到磚的另一側。每個藍色踏板都要留一塊磚壓住。',
+  '從羊圈正下方往回看，先選一條能用三塊磚接通的路。',
+  '先看紫色柵門的方向，再規劃小羊從哪一側繞到磚後面。',
+  '先處理靠近底邊的磚。推下一塊之前，留一格讓小羊繞到磚後面。',
+  '從羊圈正下方排出過河路，岸上的凹槽要留一塊可以推得到的磚。'
+];
+const flock=[
+  {name:'紅帽',scarf:'#b84133',wool:'#fff4d9',accessory:'cap'},
+  {name:'綠鈴',scarf:'#4d825a',wool:'#fff1d5',accessory:'bell'},
+  {name:'藍角',scarf:'#376b9a',wool:'#f4f4dd',accessory:'horns'},
+  {name:'紫花',scarf:'#825199',wool:'#fff0e1',accessory:'flower'},
+  {name:'暖耳',scarf:'#975839',wool:'#e7c3a0',accessory:'muffs'},
+  {name:'星星',scarf:'#306777',wool:'#e5ddf2',accessory:'star'}
+];
+let index=0, secondRoom=false, map, player, bricks, filled, history, won=false, gesture=null, facing=1;
+let selectedVariants;
+const vectors={L:[-1,0],R:[1,0],U:[0,-1],D:[0,1]};
+const gateDirections={'<':'L','>':'R','^':'U',v:'D'};
+const gateArrows={'<':'←','>':'→','^':'↑',v:'↓'};
+const keys={ArrowLeft:'L',ArrowRight:'R',ArrowUp:'U',ArrowDown:'D'};
+let boardLayout;
+function round(ctx,x,y,w,h,r,color){
+  ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fillStyle=color;ctx.fill();
+}
+function dot(ctx,x,y,r,color){
+  ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fillStyle=color;ctx.fill();
+}
+function stroke(ctx,points,color,width){
+  ctx.beginPath();ctx.moveTo(...points[0]);points.slice(1).forEach(p=>ctx.lineTo(...p));
+  ctx.strokeStyle=color;ctx.lineWidth=width;ctx.lineCap='round';ctx.lineJoin='round';ctx.stroke();
+}
+function word(ctx,text,x,y,size,color){
+  ctx.font='bold '+size+'px "Noto Serif TC","Microsoft JhengHei",serif';
+  ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillStyle=color;ctx.fillText(text,x,y);
+}
+function sheep(ctx,x,y,scale,options={}){
+  const {angle=0,flip=1,pose='stand',character=flock[0]}=options;
+  const {scarf,wool,accessory}=character;
+  ctx.save();ctx.translate(x,y);ctx.rotate(angle);ctx.scale(scale*flip,scale);
+  const leftLeg={jump:[-27,13],dance:[-29,17],sleep:[-22,16],bow:[-24,14],spin:[-21,20]}[pose]||[-16,24];
+  const rightLeg={jump:[29,9],dance:[25,5],sleep:[23,16],bow:[23,19],spin:[29,12]}[pose]||[17,24];
+  stroke(ctx,[[-12,11],leftLeg],'#583d3e',6);
+  stroke(ctx,[[11,11],rightLeg],'#583d3e',6);
+  for(const [a,b,r] of [[-16,-8,14],[0,-13,17],[17,-7,14],[-19,5,12],[15,6,14],[0,9,17]])
+    dot(ctx,a,b,r,wool);
+  const faceY=pose==='bow'?9:0;
+  round(ctx,-21,faceY-5,10,7,4,'#98674e');round(ctx,11,faceY-5,10,7,4,'#98674e');
+  round(ctx,-14,faceY-8,28,22,10,'#80553f');
+  if(pose==='sleep'||pose==='bow'){
+    stroke(ctx,[[-8,faceY+2],[-4,faceY+3]],'#fff6db',1.5);
+    stroke(ctx,[[4,faceY+3],[8,faceY+2]],'#fff6db',1.5);
+  }else{
+    dot(ctx,-6,faceY+2,1.6,'#fff6db');dot(ctx,6,faceY+2,1.6,'#fff6db');
+  }
+  dot(ctx,-9,faceY+7,2,'#edb094');dot(ctx,9,faceY+7,2,'#edb094');
+  dot(ctx,0,faceY+8,1.3,'#422a2e');
+  round(ctx,-11,faceY+13,22,5,2,scarf);
+  round(ctx,6,faceY+15,6,10,3,scarf);
+  if(accessory==='cap'){
+    round(ctx,-14,-28,28,11,5,'#a93638');
+    round(ctx,-18,-20,36,5,2,'#d05048');dot(ctx,0,-29,4,'#f6c66f');
+  }else if(accessory==='bell'){
+    round(ctx,-5,faceY+15,10,9,3,'#e4ab45');dot(ctx,0,faceY+23,2,'#8b542d');
+  }else if(accessory==='horns'){
+    for(const side of [-1,1]){
+      dot(ctx,side*20,-18,8,'#668cc3');dot(ctx,side*21,-18,3,'#d6dff6');
+    }
+  }else if(accessory==='flower'){
+    for(const [a,b] of [[17,-30],[22,-25],[17,-20],[12,-25]])dot(ctx,a,b,4,'#b768b1');
+    dot(ctx,17,-25,3.5,'#fbd074');
+  }else if(accessory==='muffs'){
+    stroke(ctx,[[-22,-5],[-13,-24],[13,-24],[22,-5]],'#ae5f48',4);
+    dot(ctx,-22,-5,6,'#e69161');dot(ctx,22,-5,6,'#e69161');
+  }else{
+    word(ctx,'★',0,-22,21,'#9c5f1c');word(ctx,'★',0,-23,16,'#ffcf6a');
+  }
+  ctx.restore();
+}
+function plan({rows,water}){
+  const cells=rows.join('');
+  const width=rows[0].length;
+  return {cells,width,height:rows.length,home:cells.indexOf('H'),start:cells.indexOf('S'),water,
+    plates:[...cells].flatMap((tile,i)=>tile==='P'?[i]:[]),
+    goals:[...cells].flatMap((tile,i)=>tile==='.'?[i]:[]),
+    initial:[...cells].flatMap((tile,i)=>tile==='B'?[i]:[])};
+}
+function drawVariantSet(previous=[]){
+  return variants.map((group,i)=>{
+    const skip=previous[i];
+    if(skip===undefined)return Math.floor(Math.random()*group.length);
+    const choice=Math.floor(Math.random()*(group.length-1));
+    return choice>=skip?choice+1:choice;
+  });
+}
+function currentRoom(){
+  const level=levels[index];
+  if(level.nextRoom&&!secondRoom)return level;
+  const room=secondRoom?level.nextRoom:level;
+  const pick=selectedVariants[index];
+  return {...room,rows:variants[index][pick],hint:pick===0?room.hint:variantHints[index]};
+}
+function goalCount(){ return map.goals.filter(goal=>bricks.includes(goal)).length; }
+function plateCount(){return map.plates.filter(plate=>bricks.includes(plate)).length;}
+function gateClosed(tile){return map.cells[tile]==='G'&&plateCount()!==map.plates.length;}
+function wet(tile){return map.cells[tile]==='W'&&!filled.includes(tile);}
+function blocksDirection(tile,direction){
+  const allowed=gateDirections[map.cells[tile]];
+  return allowed&&allowed!==direction;
+}
+function saveMove(){history.push({player,bricks,filled,facing});}
+function say(text){$('status').textContent=text;}
+function draw(){
+  const cell=Math.min(72,Math.floor(684/map.width),Math.floor(530/map.height));
+  const left=(720-cell*map.width)/2, top=(560-cell*map.height)/2;
+  boardLayout={cell,left,top};
+  g.fillStyle='#e5ebc9';g.fillRect(0,0,720,560);
+  [...map.cells].forEach((tile,i)=>{
+    const col=i%map.width, row=Math.floor(i/map.width);
+    const x=left+col*cell,y=top+row*cell,r=cell/2;
+    round(g,x+1,y+1,cell-2,cell-2,7,tile==='#'?'#72846a':(col+row)%2?'#cbdba9':'#d6e3b6');
+    if(tile==='#'){
+      stroke(g,[[x+9,y+cell*.62],[x+cell-9,y+cell*.62]],'#536951',3);
+      stroke(g,[[x+r,y+10],[x+r,y+cell*.62]],'#536951',3);
+    }
+    if(tile==='X'){
+      round(g,x+cell*.13,y+cell*.19,cell*.74,cell*.69,13,'#68736b');
+      round(g,x+cell*.18,y+cell*.15,cell*.64,cell*.54,12,'#a0aa9b');
+      stroke(g,[[x+cell*.28,y+cell*.38],[x+cell*.45,y+cell*.28]],'#c7cec0',3);
+    }
+    if(tile==='N'){
+      round(g,x+2,y+2,cell-4,cell-4,7,'#8dbbc0');
+      round(g,x+cell*.24,y+cell*.08,cell*.52,cell*.84,5,'#c49662');
+      for(const offset of [.3,.5,.7])
+        stroke(g,[[x+cell*.26,y+cell*offset],[x+cell*.74,y+cell*offset]],'#8b693e',2);
+    }
+    if(gateArrows[tile]){
+      round(g,x+cell*.10,y+cell*.12,cell*.8,cell*.76,8,'#663c74');
+      word(g,gateArrows[tile],x+r,y+r,cell*.57,'#fff0d0');
+    }
+    if(tile==='.'||tile==='P'){
+      round(g,x+cell*.11,y+cell*.10,cell*.78,cell*.76,7,tile==='P'?'#356e7a':'#88613c');
+      round(g,x+cell*.17,y+cell*.16,cell*.66,cell*.64,5,tile==='P'?'#a4d7db':'#eed19b');
+      stroke(g,[[x+cell*.22,y+cell*.45],[x+cell*.78,y+cell*.45]],tile==='P'?'#659ba6':'#be9667',3);
+    }
+    if(tile==='G'){
+      const closed=gateClosed(i);
+      round(g,x+cell*.1,y+cell*.12,cell*.13,cell*.76,3,'#356e7a');
+      round(g,x+cell*.77,y+cell*.12,cell*.13,cell*.76,3,'#356e7a');
+      if(closed){
+        for(const offset of [.30,.44,.58,.72])
+          stroke(g,[[x+cell*offset,y+cell*.20],[x+cell*offset,y+cell*.80]],'#356e7a',4);
+        stroke(g,[[x+cell*.18,y+r],[x+cell*.82,y+r]],'#356e7a',4);
+      }
+    }
+    if(tile==='W'){
+      if(wet(i)){
+        round(g,x+1,y+1,cell-2,cell-2,7,'#78afbd');
+        stroke(g,[[x+r-cell*.2,y+r],[x+r+cell*.2,y+r]],'#c9edf0',3);
+      }else{
+        round(g,x+cell*.13,y+cell*.14,cell*.74,cell*.72,7,'#ad7952');
+        stroke(g,[[x+r-cell*.23,y+r],[x+r+cell*.23,y+r]],'#eac79d',3);
+      }
+    }
+    if(tile==='H'){
+      const open=goalCount()===map.goals.length;
+      round(g,x+r-cell*.29,y+r-cell*.12,cell*.58,cell*.47,5,'#f8ecd0');
+      g.beginPath();g.moveTo(x+r-cell*.37,y+r-cell*.11);g.lineTo(x+r,y+cell*.14);
+      g.lineTo(x+r+cell*.37,y+r-cell*.11);g.closePath();g.fillStyle=open?'#a64534':'#725f4a';g.fill();
+      round(g,x+r-cell*.12,y+r,cell*.24,cell*.34,3,open?'#4e7650':'#846950');
+      if(!open)word(g,'•',x+r,y+r+cell*.16,cell*.3,'#ffe4a1');
+    }
+    if(bricks.includes(i)){
+      const seated=tile==='.'||tile==='P';
+      round(g,x+cell*.13,y+cell*.18,cell*.74,cell*.70,6,tile==='P'?'#255e63':seated?'#846328':'#7e462f');
+      round(g,x+cell*.13,y+cell*.12,cell*.74,cell*.66,6,tile==='P'?'#448578':seated?'#e2a942':'#b8694b');
+      stroke(g,[[x+cell*.18,y+cell*.43],[x+cell*.82,y+cell*.43]],'#ffe0ad88',3);
+    }
+  });
+  sheep(g,left+(player%map.width+.5)*cell,top+(Math.floor(player/map.width)+.45)*cell,cell/65,
+    {flip:facing,pose:won?'jump':'stand',character:flock[index]});
+  $('count').textContent=[
+    map.goals.length?'歸位磚塊 '+goalCount()+'／'+map.goals.length:'',
+    map.plates.length?'壓住的踏板 '+plateCount()+'／'+map.plates.length:'',
+    map.water?'已填水格 '+filled.length:''
+  ].filter(Boolean).join(' · ');
+  $('undo').disabled=won||!history.length;
+}
+function move(direction){
+  if(won||$('play').hidden)return;
+  const [dx,dy]=vectors[direction];
+  const step=dy*map.width+dx;
+  const to=player+step;
+  if(map.cells[to]==='#'){say('這邊有牆。');return;}
+  if(map.cells[to]==='X'){say('石墩搬不動，從旁邊繞過去。');return;}
+  if(blocksDirection(player,direction)||blocksDirection(to,direction)){
+    say('紫色柵門只能沿箭頭方向通過。');return;
+  }
+  if(gateClosed(to)){say('用磚壓住所有藍色踏板，柵門才會打開。');return;}
+  if(wet(to)){say('先把普通磚推進水裡，墊出踏腳石。');return;}
+  if(to===map.home&&goalCount()!==map.goals.length){say('所有磚塊歸位後，羊圈才會開門。');return;}
+  const pushed=bricks.includes(to);
+  const beyond=to+step;
+  if(pushed&&map.cells[beyond]==='N'){say('木板太窄，只能讓小羊通過。');return;}
+  if(pushed&&blocksDirection(beyond,direction)){say('磚塊也要沿柵門的箭頭方向通過。');return;}
+  if(pushed&&(map.cells[beyond]==='#'||map.cells[beyond]==='X'||beyond===map.home||bricks.includes(beyond)
+    ||map.cells[beyond]==='G'&&(gateClosed(beyond)||map.plates.includes(to)))){
+    say('磚塊推不動。試試從另一側推。');return;
+  }
+  saveMove();
+  if(dx)facing=dx;
+  if(pushed){
+    if(wet(beyond)){bricks=bricks.filter(brick=>brick!==to);filled=[...filled,beyond];}
+    else bricks=bricks.map(brick=>brick===to?beyond:brick);
+  }
+  player=to;
+  won=player===map.home;
+  say(won?'小羊到家了！':map.goals.length&&goalCount()===map.goals.length
+    ?(map.water?'凹槽已填好。確認踏腳石連到羊圈。':'磚塊全歸位了！往羊圈走。'):
+    map.plates.length&&plateCount()===map.plates.length?'踏板都壓住了，柵門已打開。':'');
+  if(won){
+    const more=levels[index].nextRoom&&!secondRoom;
+    if(more)say('已通過水門倉庫！再渡過最後一道河就到家。');
+    else $('progress').children[index].classList.add('done');
+    if(index===levels.length-1&&!more){draw();showReunion();return;}
+    $('next').hidden=false;$('next').textContent=more?'前往河邊':'下一關';$('next').focus();
+  }
+  draw();
+}
+function initialize(){
+  const selected=levels[index];
+  const level=currentRoom();
+  map=plan(level);player=map.start;bricks=[...map.initial];filled=[];
+  history=[];gesture=null;won=false;facing=1;
+  try{
+    localStorage.setItem(progressKey,index+':'+Number(secondRoom));
+    localStorage.setItem(variantsKey,JSON.stringify(selectedVariants));
+  }catch{}
+  $('play').hidden=false;$('reward').hidden=true;$('reunion').hidden=true;$('next').hidden=true;
+  $('sheepName').textContent='這關的小羊：'+flock[index].name;
+  const objective=map.plates.length
+    ?'用磚壓住所有藍色踏板，柵門就會打開。'+(map.water?'再用剩下的磚填水。':'')
+    :map.water
+      ?(map.goals.length?'用三塊磚填水過河，留一塊推進凹槽，羊圈才會開門。':'把磚塊推進水裡當踏腳石，再走進羊圈。')
+      :'把磚塊推進地上的方形凹槽，再走進羊圈。';
+  $('instruction').textContent=objective+
+    (map.cells.includes('X')?' 灰色石墩推不動。':'')+
+    (map.cells.includes('N')?' 窄木板只限小羊。':'')+
+    (/[<>^v]/.test(map.cells)?' 紫色柵門只准順著箭頭走。':'');
+  $('levelTitle').textContent=(index+1)+'．'+level.title+(selected.nextRoom?(secondRoom?'（2／2）':'（1／2）'):'');
+  $('progress').replaceChildren(...levels.map((_,i)=>{
+    const item=document.createElement('span');item.textContent=i+1;
+    item.className=i<index?'done':i===index?'current':'';
+    if(i===index)item.setAttribute('aria-current','step');
+    return item;
+  }));
+  say('');draw();
+}
+$('arrows').addEventListener('click',event=>{
+  const direction=event.target.closest('button')?.dataset.move;
+  if(direction)move(direction);
+});
+document.addEventListener('keydown',event=>{
+  const direction=keys[event.key];
+  if(!direction||$('play').hidden||event.altKey||event.ctrlKey||event.metaKey)return;
+  event.preventDefault();move(direction);
+});
+function boardPoint(event){
+  const rect=canvas.getBoundingClientRect();
+  return [(event.clientX-rect.left)*720/rect.width,(event.clientY-rect.top)*560/rect.height];
+}
+function tileAt(x,y){
+  const {cell,left,top}=boardLayout;
+  const col=Math.floor((x-left)/cell),row=Math.floor((y-top)/cell);
+  return col<0||row<0||col>=map.width||row>=map.height?-1:row*map.width+col;
+}
+canvas.addEventListener('pointerdown',event=>{
+  if(event.button!==0||gesture||won)return;
+  const [x,y]=boardPoint(event);
+  const tile=tileAt(x,y);
+  gesture={id:event.pointerId,x,y,tile};
+  canvas.setPointerCapture(event.pointerId);
+});
+canvas.addEventListener('pointerup',event=>{
+  if(gesture?.id!==event.pointerId)return;
+  const [x,y]=boardPoint(event);
+  const {tile}=gesture;
+  const dx=x-gesture.x,dy=y-gesture.y;
+  gesture=null;
+  if(Math.max(Math.abs(dx),Math.abs(dy))>=29){
+    move(Math.abs(dx)>Math.abs(dy)?(dx>0?'R':'L'):(dy>0?'D':'U'));
+    return;
+  }
+  const adjacent=Object.entries(vectors).find(([, [col,row]])=>tile===player+col+row*map.width);
+  if(adjacent)move(adjacent[0]);
+});
+for(const type of ['pointercancel','lostpointercapture'])
+  canvas.addEventListener(type,event=>{if(gesture?.id===event.pointerId)gesture=null;});
+$('undo').onclick=()=>{
+  if(won||!history.length)return;
+  ({player,bricks,filled,facing}=history.pop());say('已復原一步。');draw();
+};
+$('reset').onclick=initialize;
+$('hint').onclick=()=>{if(!won)say(currentRoom().hint);};
+$('next').onclick=()=>{
+  if(!won)return;
+  if(levels[index].nextRoom&&!secondRoom){secondRoom=true;initialize();canvas.focus();return;}
+  if(index<levels.length-1){index++;initialize();canvas.focus();}
+};
+
+const blessings=[
+  {text:'喜氣羊羊',action:'小羊跳過紅鞭炮',red:'#b53743',paper:'#ffdb8c',pose:'jump'},
+  {text:'羊眉吐氣',action:'小羊起舞舞燈籠',red:'#9a3b57',paper:'#ffd7ab',pose:'dance'},
+  {text:'三羊開泰',action:'三隻小羊疊成金字塔',red:'#a93c2a',paper:'#ffe3a0',pose:'stack'},
+  {text:'吉羊如意',action:'小羊抱紅包鞠躬拜年',red:'#96383c',paper:'#ffd68b',pose:'bow'},
+  {text:'福氣滿羊',action:'小羊趴在元寶上打瞌睡',red:'#a2344a',paper:'#ffcba6',pose:'sleep'},
+  {text:'羊年大吉',action:'小羊坐著玩風車',red:'#9f422e',paper:'#ffe2a9',pose:'spin'}
+];
+let previous=-1;
+const collectionKey='sheep-puzzle-couplet-collection';
+const collected=new Set();
+try{
+  const saved=JSON.parse(localStorage.getItem(collectionKey)??'[]');
+  if(Array.isArray(saved)){
+    for(const {text} of blessings)if(saved.includes(text))collected.add(text);
+  }
+}catch{}
+let posterUrl=null, posterFile=null;
+const saveHint='也可以長按春聯圖片儲存。';
+function lantern(ctx,x,y){
+  stroke(ctx,[[x,y-46],[x,y-23]],'#94412e',5);
+  round(ctx,x-27,y-23,54,44,16,'#d84e4c');
+  stroke(ctx,[[x-10,y-20],[x-10,y+18]],'#ffd888',3);
+  stroke(ctx,[[x+10,y-20],[x+10,y+18]],'#ffd888',3);
+  stroke(ctx,[[x,y+22],[x,y+35]],'#b7672e',4);
+}
+function showReunion(){
+  $('play').hidden=true;$('reunion').hidden=false;$('claim').disabled=true;
+  $('claimStatus').textContent='';$('reunionTitle').focus();
+  const ctx=$('reunionBoard').getContext('2d');
+  const duration=matchMedia('(prefers-reduced-motion: reduce)').matches?0:2850;
+  const start=performance.now();
+  function frame(now){
+    const t=duration?Math.min(1,(now-start)/duration):1;
+    ctx.fillStyle='#f6dfae';ctx.fillRect(0,0,720,500);
+    round(ctx,0,290,720,210,0,'#cad6a2');
+    round(ctx,218,140,284,176,16,'#fff0cc');
+    ctx.beginPath();ctx.moveTo(190,156);ctx.lineTo(360,68);ctx.lineTo(530,156);ctx.closePath();
+    ctx.fillStyle='#a54036';ctx.fill();
+    round(ctx,321,208,78,108,9,'#805142');
+    word(ctx,'福',360,193,32,'#a43f34');
+    lantern(ctx,267,192);lantern(ctx,453,192);
+    for(let i=0;i<14;i++){
+      const x=26+i*51,y=52+(i*31)%142+(t<1?Math.sin(t*4+i)*17:0);
+      word(ctx,'✦',x,y,i%2?18:13,i%2?'#bf5a43':'#a77b2c');
+    }
+    flock.forEach((character,i)=>{
+      const phase=Math.min(1,Math.max(0,(t-i*.075)/.56));
+      const arrival=1-(1-phase)**2;
+      const x=360+(i%3-1)*103+(i<3?-44:44);
+      const y=i<3?346:429;
+      const fromX=i%2?-64:784;
+      const hop=phase>0&&phase<1?Math.abs(Math.sin(phase*Math.PI*4))*22:0;
+      sheep(ctx,fromX+(x-fromX)*arrival,y+55*(1-arrival)-hop,1.55,
+        {character,pose:hop>4?'jump':'stand'});
+    });
+    if(t<1)requestAnimationFrame(frame);
+    else $('claim').disabled=false;
+  }
+  frame(start);
+}
+$('claim').onclick=()=>{
+  try{reward();}
+  catch(error){
+    console.error('Spring couplet generation failed',error);
+    $('claimStatus').textContent='春聯暫時無法產生，請再點一次「抽春聯」。';
+  }
+};
+function scene(ctx,pose,character,red,paper){
+  dot(ctx,360,809,133,paper);
+  dot(ctx,360,809,118,'#fff0c3');
+  if(pose==='stack'){
+    sheep(ctx,301,833,2.15,{character:flock[0]});
+    sheep(ctx,417,833,2.15,{character:flock[1]});
+    sheep(ctx,360,758,2.15,{pose:'jump',character});
+  } else if(pose==='jump'){
+    stroke(ctx,[[275,859],[289,850]],'#bb7547',4);
+    stroke(ctx,[[285,880],[310,870]],'#bb7547',4);
+    sheep(ctx,350,791,3.55,{pose,angle:-.28,character});
+    for(let i=0;i<3;i++)round(ctx,380+i*20,867-i*6,14,29,4,'#c83f48');
+    word(ctx,'✦',442,858,36,'#9b5628');
+  } else if(pose==='dance'){
+    sheep(ctx,345,824,3.55,{pose,angle:.17,character});
+    lantern(ctx,435,771);word(ctx,'♪',281,751,43,'#8b4b3a');word(ctx,'♫',407,735,32,'#8b4b3a');
+  } else if(pose==='bow'){
+    sheep(ctx,350,812,3.45,{pose,angle:.24,character});
+    round(ctx,382,827,58,66,7,'#c83f48');
+    word(ctx,'福',411,859,29,'#ffe6a4');
+  } else if(pose==='sleep'){
+    round(ctx,270,854,180,34,17,'#d79a3e');
+    round(ctx,293,840,134,31,16,'#efb84e');
+    sheep(ctx,342,824,3.2,{pose,angle:-.10,character});
+    word(ctx,'z',412,767,35,'#855231');word(ctx,'z',435,745,26,'#855231');
+  } else {
+    sheep(ctx,323,825,3.25,{pose,angle:-.08,character});
+    stroke(ctx,[[398,877],[437,775]],'#87573c',6);
+    ctx.save();ctx.translate(437,775);
+    for(const color of ['#d95658','#608762','#e89a45','#6d82a7']){
+      ctx.beginPath();ctx.moveTo(0,0);ctx.quadraticCurveTo(-5,-38,29,-36);ctx.lineTo(22,-9);ctx.closePath();
+      ctx.fillStyle=color;ctx.fill();ctx.rotate(Math.PI/2);
+    }
+    dot(ctx,0,0,6,'#ffdf8b');ctx.restore();
+  }
+}
+function drawCouplet(design){
+  const {text,red,paper,pose}=design;
+  const character=flock[blessings.indexOf(design)];
+  const art=document.createElement('canvas');art.width=720;art.height=1080;
+  const ctx=art.getContext('2d');
+  const background=ctx.createLinearGradient(0,0,720,1080);
+  background.addColorStop(0,red);background.addColorStop(1,'#762f31');
+  round(ctx,0,0,720,1080,0,background);
+  for(const [inset,width] of [[30,6],[48,2]]){
+    ctx.strokeStyle=paper;ctx.lineWidth=width;ctx.strokeRect(inset,inset,720-inset*2,1080-inset*2);
+  }
+  for(const x of [104,616])for(const y of [128,242,356,470,584,698,945])
+    word(ctx,'✦',x,y,y%3===0?34:22,paper);
+  [...text].forEach((letter,i)=>word(ctx,letter,360,140+143*i,120,'#fff2cd'));
+  scene(ctx,pose,character,red,paper);
+  word(ctx,character.name,360,960,23,paper);
+  word(ctx,'yisin賀歲',360,1000,29,paper);
+  return art.toDataURL('image/png');
+}
+function reward(){
+  const unseen=blessings.filter(({text})=>!collected.has(text));
+  const choices=unseen.length?unseen:blessings.filter((_,i)=>i!==previous);
+  const design=choices[Math.floor(Math.random()*choices.length)];
+  const {text,action}=design;
+  const preview=drawCouplet(design);
+  const png=Uint8Array.from(atob(preview.split(',')[1]),character=>character.charCodeAt(0));
+  posterFile=new File([png],text+'.png',{type:'image/png'});
+  if(posterUrl)URL.revokeObjectURL(posterUrl);
+  posterUrl=URL.createObjectURL(posterFile);
+  $('poster').src=preview;$('poster').alt=text+'，'+action;
+  $('download').href=posterUrl;$('download').download=posterFile.name;
+  $('saveStatus').textContent=saveHint;
+  $('share').hidden=!navigator.canShare?.({files:[posterFile]});
+  previous=blessings.indexOf(design);
+  collected.add(text);
+  try{localStorage.setItem(collectionKey,JSON.stringify([...collected]));}catch{}
+  $('collection').textContent=collected.size===blessings.length
+    ?'六款春聯都集齊了！'
+    :'已蒐集 '+collected.size+'／'+blessings.length+' 款，集齊前每次都會抽到新款。';
+  $('play').hidden=true;$('reunion').hidden=true;$('reward').hidden=false;$('download').focus();
+}
+$('download').addEventListener('click',()=>{
+  $('saveStatus').textContent='請查看瀏覽器的下載清單。也可以長按上方圖片儲存。';
+});
+$('share').onclick=async()=>{
+  if(!posterFile)return;
+  try{await navigator.share({files:[posterFile]});}
+  catch(error){
+    if(error.name!=='AbortError')$('saveStatus').textContent='此瀏覽器無法分享檔案。請長按上方圖片儲存。';
+  }
+};
+$('replay').onclick=()=>{
+  if(posterUrl)URL.revokeObjectURL(posterUrl);
+  posterUrl=null;posterFile=null;$('poster').removeAttribute('src');$('download').removeAttribute('href');
+  selectedVariants=drawVariantSet(selectedVariants);
+  index=0;secondRoom=false;initialize();canvas.focus();
+};
+try{
+  const [saved,part]=(localStorage.getItem(progressKey)??'').split(':').map(Number);
+  if(Number.isInteger(saved)&&saved>=0&&saved<levels.length){
+    index=saved;secondRoom=part===1&&Boolean(levels[index].nextRoom);
+  }
+  const picks=JSON.parse(localStorage.getItem(variantsKey)??'null');
+  if(Array.isArray(picks)&&picks.length===variants.length&&picks.every((pick,i)=>
+    Number.isInteger(pick)&&pick>=0&&pick<variants[i].length))selectedVariants=picks;
+}catch{}
+selectedVariants??=drawVariantSet();
+initialize();
+</script>
+</html>
+

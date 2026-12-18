@@ -1,7 +1,7 @@
 ﻿<!doctype html>
 <html lang="zh-Hant">
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>小羊回家團圓小遊戲</title>
 <style>
 *{box-sizing:border-box}
@@ -18,10 +18,19 @@ h2{margin:0;font-size:20px}p{margin:3px 0 8px}
 #instruction,#count,#status{font-size:14px}#status{min-height:22px;color:#794238;margin:5px 0}
 #count{font-weight:700;color:#486744;margin:6px 0 0}
 canvas{display:block;width:100%;height:auto;border-radius:12px;touch-action:none;background:#dee7bd}
-.actions,.arrows{display:flex;gap:7px;margin-top:6px}.actions>*{flex:1}
-.arrows{justify-content:center}
+.actions{display:flex;gap:7px;margin-top:6px}.actions>*{flex:1}
+.controls{display:flex;align-items:end;justify-content:center;gap:16px;margin-top:8px;user-select:none}
+.arrows{display:grid;grid-template-columns:repeat(3,56px);grid-template-areas:". up ." "left down right";gap:4px}
+[data-move="U"]{grid-area:up}[data-move="L"]{grid-area:left}[data-move="D"]{grid-area:down}[data-move="R"]{grid-area:right}
 button,a.download{font:inherit;font-weight:700;border:0;border-radius:10px;padding:6px 10px;min-height:44px;cursor:pointer;color:#494836;background:#f0e6d0;text-align:center;text-decoration:none}
-.arrows button{width:52px;font-size:23px;background:#e1ead3;color:#355037;touch-action:manipulation}
+.arrows button{height:56px;font-size:24px;background:#e1ead3;color:#355037;touch-action:none}
+.arrows button.is-pressed{background:#b8ce9f}
+#undo{min-height:56px;touch-action:manipulation}
+@media (max-width:600px) and (pointer:coarse){
+  #play{margin-bottom:calc(138px + env(safe-area-inset-bottom))}
+  .controls{position:fixed;inset:auto 0 0;z-index:1;margin:0;padding:8px 12px calc(8px + env(safe-area-inset-bottom));
+    background:#fffaf0;border-top:1px solid #dfceb1;box-shadow:0 -4px 14px #6a503016}
+}
 .primary,a.download{color:white;background:#a44135}button:disabled{opacity:.48;cursor:default}
 button:focus-visible,a:focus-visible,canvas:focus-visible{outline:3px solid #356c92;outline-offset:3px}
 #reward{text-align:center}#poster{display:block;width:min(100%,245px);height:auto;margin:10px auto;border-radius:5px}small{display:block;margin-top:8px;color:#605744}
@@ -36,13 +45,16 @@ button:focus-visible,a:focus-visible,canvas:focus-visible{outline:3px solid #356
 <canvas id="board" width="720" height="560" tabindex="0" aria-label="推磚棋盤，可用方向鍵移動" aria-describedby="instruction count"></canvas>
 <p id="count"></p>
 <p id="status" role="status"></p>
-<div class="arrows" id="arrows" aria-label="移動小羊">
-<button type="button" data-move="L" aria-label="向左">←</button>
+<div class="controls">
+<div class="arrows" id="arrows" role="group" aria-label="移動小羊，長按可連走">
 <button type="button" data-move="U" aria-label="向上">↑</button>
+<button type="button" data-move="L" aria-label="向左">←</button>
 <button type="button" data-move="D" aria-label="向下">↓</button>
 <button type="button" data-move="R" aria-label="向右">→</button>
 </div>
-<div class="actions"><button id="undo">復原</button><button id="reset">重來</button><button id="hint">提示</button><button class="primary" id="next" hidden>下一關</button></div>
+<button id="undo">復原</button>
+</div>
+<div class="actions"><button id="reset">重來</button><button id="hint">提示</button><button class="primary" id="next" hidden>下一關</button></div>
 </section>
 <section class="card" id="reunion" hidden>
 <h2 id="reunionTitle" tabindex="-1">六隻小羊回家了！</h2>
@@ -149,6 +161,7 @@ const gateDirections={'<':'L','>':'R','^':'U',v:'D'};
 const gateArrows={'<':'←','>':'→','^':'↑',v:'↓'};
 const keys={ArrowLeft:'L',ArrowRight:'R',ArrowUp:'U',ArrowDown:'D'};
 let boardLayout;
+let directionHold=null;
 function round(ctx,x,y,w,h,r,color){
   ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fillStyle=color;ctx.fill();
 }
@@ -315,7 +328,7 @@ function draw(){
   ].filter(Boolean).join(' · ');
   $('undo').disabled=won||!history.length;
 }
-function move(direction){
+function move(direction,allowPush=true){
   if(won||$('play').hidden)return;
   const [dx,dy]=vectors[direction];
   const step=dy*map.width+dx;
@@ -329,6 +342,9 @@ function move(direction){
   if(wet(to)){say('先把普通磚推進水裡，墊出踏腳石。');return;}
   if(to===map.home&&goalCount()!==map.goals.length){say('所有磚塊歸位後，羊圈才會開門。');return;}
   const pushed=bricks.includes(to);
+  if(pushed&&!allowPush){
+    say('輕點方向鍵一次，就能推磚。');return;
+  }
   const beyond=to+step;
   if(pushed&&map.cells[beyond]==='N'){say('木板太窄，只能讓小羊通過。');return;}
   if(pushed&&blocksDirection(beyond,direction)){say('磚塊也要沿柵門的箭頭方向通過。');return;}
@@ -351,12 +367,14 @@ function move(direction){
     const more=levels[index].nextRoom&&!secondRoom;
     if(more)say('已通過水門倉庫！再渡過最後一道河就到家。');
     else $('progress').children[index].classList.add('done');
-    if(index===levels.length-1&&!more){draw();showReunion();return;}
+    if(index===levels.length-1&&!more){draw();showReunion();return true;}
     $('next').hidden=false;$('next').textContent=more?'前往河邊':'下一關';$('next').focus();
   }
   draw();
+  return true;
 }
 function initialize(){
+  stopDirectionHold();
   const selected=levels[index];
   const level=currentRoom();
   map=plan(level);player=map.start;bricks=[...map.initial];filled=[];
@@ -385,10 +403,45 @@ function initialize(){
   }));
   say('');draw();
 }
-$('arrows').addEventListener('click',event=>{
-  const direction=event.target.closest('button')?.dataset.move;
-  if(direction)move(direction);
+function stopDirectionHold(){
+  if(!directionHold)return;
+  clearTimeout(directionHold.timer);
+  directionHold.button.classList.remove('is-pressed');
+  directionHold=null;
+}
+const arrows=$('arrows');
+arrows.addEventListener('pointerdown',event=>{
+  const button=event.target.closest('button[data-move]');
+  if(!button||event.button!==0||directionHold||won)return;
+  const hold={button,id:event.pointerId,repeated:false,timer:null};
+  directionHold=hold;
+  button.setPointerCapture(event.pointerId);
+  button.classList.add('is-pressed');
+  function repeat(){
+    if(directionHold!==hold)return;
+    hold.repeated=true;
+    if(move(button.dataset.move,false)&&!won)hold.timer=setTimeout(repeat,125);
+  }
+  hold.timer=setTimeout(repeat,280);
 });
+arrows.addEventListener('pointerup',event=>{
+  if(directionHold?.id!==event.pointerId)return;
+  const {button,repeated}=directionHold;
+  stopDirectionHold();
+  if(!repeated)move(button.dataset.move);
+});
+for(const type of ['pointercancel','lostpointercapture']){
+  arrows.addEventListener(type,event=>{
+    if(directionHold?.id===event.pointerId)stopDirectionHold();
+  });
+}
+arrows.addEventListener('contextmenu',event=>event.preventDefault());
+arrows.addEventListener('click',event=>{
+  const direction=event.target.closest('button[data-move]')?.dataset.move;
+  if(direction&&event.detail===0)move(direction);
+});
+window.addEventListener('blur',stopDirectionHold);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)stopDirectionHold();});
 document.addEventListener('keydown',event=>{
   const direction=keys[event.key];
   if(!direction||$('play').hidden||event.altKey||event.ctrlKey||event.metaKey)return;
@@ -426,6 +479,7 @@ canvas.addEventListener('pointerup',event=>{
 for(const type of ['pointercancel','lostpointercapture'])
   canvas.addEventListener(type,event=>{if(gesture?.id===event.pointerId)gesture=null;});
 $('undo').onclick=()=>{
+  stopDirectionHold();
   if(won||!history.length)return;
   ({player,bricks,filled,facing}=history.pop());say('已復原一步。');draw();
 };

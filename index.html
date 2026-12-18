@@ -25,15 +25,20 @@ canvas{display:block;width:100%;height:auto;border-radius:12px;touch-action:none
 button,a.download{font:inherit;font-weight:700;border:0;border-radius:10px;padding:6px 10px;min-height:44px;cursor:pointer;color:#494836;background:#f0e6d0;text-align:center;text-decoration:none}
 .arrows button{height:56px;font-size:24px;background:#e1ead3;color:#355037;touch-action:none}
 .arrows button.is-pressed{background:#b8ce9f}
+.control-tools{display:grid;gap:6px;text-align:center}
+.control-tip{margin:0;color:#514b3d;font-size:13px;line-height:1.35}
 #undo{min-height:56px;touch-action:manipulation}
 @media (max-width:600px) and (pointer:coarse){
-  #play{margin-bottom:calc(138px + env(safe-area-inset-bottom))}
+  #play:not([hidden]) ~ .site-footer{margin-bottom:calc(138px + env(safe-area-inset-bottom))}
   .controls{position:fixed;inset:auto 0 0;z-index:1;margin:0;padding:8px 12px calc(8px + env(safe-area-inset-bottom));
     background:#fffaf0;border-top:1px solid #dfceb1;box-shadow:0 -4px 14px #6a503016}
 }
 .primary,a.download{color:white;background:#a44135}button:disabled{opacity:.48;cursor:default}
 button:focus-visible,a:focus-visible,canvas:focus-visible{outline:3px solid #356c92;outline-offset:3px}
 #reward{text-align:center}#poster{display:block;width:min(100%,245px);height:auto;margin:10px auto;border-radius:5px}small{display:block;margin-top:8px;color:#605744}
+.site-footer{text-align:center;margin-top:16px;color:#605744;font-size:14px}
+.site-footer p{margin:3px 0}
+.site-footer strong{color:#782e2b}
 [hidden]{display:none!important}
 </style>
 <main>
@@ -46,13 +51,16 @@ button:focus-visible,a:focus-visible,canvas:focus-visible{outline:3px solid #356
 <p id="count"></p>
 <p id="status" role="status"></p>
 <div class="controls">
-<div class="arrows" id="arrows" role="group" aria-label="移動小羊，長按可連走">
+<div class="arrows" id="arrows" role="group" aria-label="移動小羊" aria-describedby="controlTip">
 <button type="button" data-move="U" aria-label="向上">↑</button>
 <button type="button" data-move="L" aria-label="向左">←</button>
 <button type="button" data-move="D" aria-label="向下">↓</button>
 <button type="button" data-move="R" aria-label="向右">→</button>
 </div>
-<button id="undo">復原</button>
+<div class="control-tools">
+  <p class="control-tip" id="controlTip">點一下走一格<br>長按可以連走</p>
+  <button id="undo">復原</button>
+</div>
 </div>
 <div class="actions"><button id="reset">重來</button><button id="hint">提示</button><button class="primary" id="next" hidden>下一關</button></div>
 </section>
@@ -71,6 +79,10 @@ button:focus-visible,a:focus-visible,canvas:focus-visible{outline:3px solid #356
 <div class="actions"><a class="download" id="download">下載春聯</a><button id="share" hidden>分享／儲存</button><button id="replay">再抽一組關卡</button></div>
 <small id="saveStatus" role="status">也可以長按春聯圖片儲存。</small>
 </section>
+<footer class="site-footer">
+  <p>遊戲企劃與製作 · <strong>BY YISIN</strong></p>
+  <p>AI 協作參與程式開發、關卡設計與春聯插畫</p>
+</footer>
 </main>
 <script>
 'use strict';

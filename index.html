@@ -1,163 +1,89 @@
-﻿<!doctype html>
+<!doctype html>
 <html lang="zh-Hant">
+<head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>小羊回家團圓小遊戲</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>小羊回家團圓小遊戲｜點擊試玩版</title>
 <style>
+:root{color:#393e32;background:#f6ebd6;font:17px/1.45 system-ui,sans-serif}
 *{box-sizing:border-box}
-body{margin:0;min-height:100dvh;background:#f7eedb radial-gradient(#d9c7a75c 1px,transparent 1px) 0 0/13px 13px;color:#374536;font:16px/1.45 system-ui,sans-serif}
-main{max-width:440px;margin:auto;padding:14px 12px 18px}
-header{text-align:center;margin-bottom:12px}
-h1{font-family:Georgia,"Noto Serif TC",serif;font-size:clamp(26px,7vw,35px);margin:0;color:#782e2b}
-nav{display:flex;justify-content:center;gap:7px;margin-top:7px}
-nav span{width:24px;height:24px;display:grid;place-items:center;border-radius:50%;font-size:13px;background:#e8ddc4}
-nav .current{background:#a64436;color:white}nav .done{background:#50754b;color:white}
-.card{background:#fffaf0;border:1px solid #dfceb1;border-radius:19px;box-shadow:0 5px 0 #e5d4b7;padding:11px 12px}
-h2{margin:0;font-size:20px}p{margin:3px 0 8px}
-#sheepName{font-size:14px;font-weight:700;color:#70443a}#reunion{text-align:center}
-#instruction,#count,#status{font-size:14px}#status{min-height:22px;color:#794238;margin:5px 0}
-#count{font-weight:700;color:#486744;margin:6px 0 0}
-canvas{display:block;width:100%;height:auto;border-radius:12px;touch-action:none;background:#dee7bd}
-.actions{display:flex;gap:7px;margin-top:6px}.actions>*{flex:1}
-.controls{display:flex;align-items:end;justify-content:center;gap:16px;margin-top:8px;user-select:none}
-.arrows{display:grid;grid-template-columns:repeat(3,56px);grid-template-areas:". up ." "left down right";gap:4px}
-[data-move="U"]{grid-area:up}[data-move="L"]{grid-area:left}[data-move="D"]{grid-area:down}[data-move="R"]{grid-area:right}
-button,a.download{font:inherit;font-weight:700;border:0;border-radius:10px;padding:6px 10px;min-height:44px;cursor:pointer;color:#494836;background:#f0e6d0;text-align:center;text-decoration:none}
-.arrows button{height:56px;font-size:24px;background:#e1ead3;color:#355037;touch-action:none}
-.arrows button.is-pressed{background:#b8ce9f}
-.control-tools{display:grid;gap:6px;text-align:center}
-.control-tip{margin:0;color:#514b3d;font-size:13px;line-height:1.35}
-#undo{min-height:56px;touch-action:manipulation}
-@media (max-width:600px) and (pointer:coarse){
-  #play:not([hidden]) ~ .site-footer{margin-bottom:calc(138px + env(safe-area-inset-bottom))}
-  .controls{position:fixed;inset:auto 0 0;z-index:1;margin:0;padding:8px 12px calc(8px + env(safe-area-inset-bottom));
-    background:#fffaf0;border-top:1px solid #dfceb1;box-shadow:0 -4px 14px #6a503016}
-}
-.primary,a.download{color:white;background:#a44135}button:disabled{opacity:.48;cursor:default}
-button:focus-visible,a:focus-visible,canvas:focus-visible{outline:3px solid #356c92;outline-offset:3px}
-#reward{text-align:center}#poster{display:block;width:min(100%,245px);height:auto;margin:10px auto;border-radius:5px}small{display:block;margin-top:8px;color:#605744}
-.site-footer{text-align:center;margin-top:16px;color:#605744;font-size:14px}
-.site-footer p{margin:3px 0}
-.site-footer strong{color:#782e2b}
+body{margin:0;background:radial-gradient(#ad80542b 1px,transparent 1px) 0 0/15px 15px}
+main{max-width:500px;margin:auto;padding:17px 12px 25px}
+header{text-align:center}
+h1,h2{line-height:1.18;margin:0;color:#742c29;font-family:Georgia,"Noto Serif TC",serif}
+h1{font-size:clamp(24px,6vw,34px)}
+h2{font-size:27px}
+p{margin:5px 0}
+#trail{display:flex;justify-content:center;gap:7px;margin:12px 0}
+#trail span{display:grid;place-items:center;width:32px;height:32px;border-radius:50%;background:#e8dbc1;font-size:13px;font-weight:700}
+#trail [aria-current]{background:#963e32;color:#fff}
+#trail .done{background:#527355;color:#fff}
+.panel{border:1px solid #dfccac;border-radius:22px;background:#fff9ed;padding:13px;box-shadow:0 5px 0 #e6d3b1}
+.lead{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#count{font-weight:700;color:#765044;white-space:nowrap}
+#instruction{font-size:15px;margin-bottom:9px}
+#postcard{position:relative;overflow:hidden;border-radius:15px;background:#e7deb8}
+canvas{display:block;width:100%;height:auto}
+#objects{position:absolute;inset:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));align-items:center;gap:7px;padding:0 6%;top:17%}
+.object{display:grid;place-content:center;gap:2px;width:100%;aspect-ratio:1;border:2px solid #fff7db;border-radius:17px;background:#fff4d9;box-shadow:0 4px 0 #6e513350;color:#603a2c;touch-action:manipulation;cursor:pointer;font:700 14px system-ui,sans-serif}
+.object:nth-child(2){transform:translateY(-20%)}
+#objects.dense{top:9%;bottom:7%;align-items:stretch;gap:6px}
+.dense .object{aspect-ratio:auto;min-height:44px;border-radius:12px}
+.dense .object:nth-child(2){transform:none}
+.dense .object-glyph{font-size:clamp(21px,6vw,34px)}
+.dense .object-label{font-size:12px}
+#lamp{position:absolute;left:50%;top:56%;transform:translate(-50%,-50%);width:110px;
+  background:#ffe3a5;border-color:#fff3d0;box-shadow:0 4px 22px #e8ad6088}
+.object-glyph canvas{width:min(100%,76px);margin:auto}
+.object-glyph{font-size:clamp(27px,9vw,49px);line-height:1.1}
+#cakeBoard{position:absolute;inset:auto 6% 7%;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
+.cake-plate{display:grid;place-items:center;gap:1px;min-height:52px;border:2px solid #c89158;border-radius:12px;background:#fff0d2;color:#653d2e;font:700 14px system-ui;touch-action:manipulation;cursor:pointer}
+.cake-plate::before{content:"";width:34px;height:9px;border:2px solid #bd8146;border-radius:50%;background:#ffe3ad}
+.cake-plate.ready{background:#ffe091;border-color:#a14536;box-shadow:0 0 14px #fae176}
+.object.done{background:#e1edd5;border-color:#91a978;color:#34513e;box-shadow:none}
+.object:not(:disabled):active{filter:brightness(.91)}
+#status{min-height:25px;font-size:14px;color:#633b30}
+#hintText{padding:8px 10px;border-left:3px solid #c49349;border-radius:5px;background:#f8ebcf;color:#563b28;font-size:14px}
+.actions{display:flex;gap:8px;margin-top:7px}
+.actions>*{flex:1}
+button.primary,button.secondary,a.primary{font:700 16px system-ui,sans-serif;min-height:48px;padding:9px 13px;display:grid;place-items:center;border:0;border-radius:11px;cursor:pointer;text-decoration:none}
+.primary{background:#963e32;color:white}.secondary{background:#eee0c8;color:#563b28}
+:focus-visible{outline:3px solid #216789;outline-offset:3px}
+#reward{text-align:center}
+#poster{width:min(68%,245px);height:auto;display:block;margin:9px auto;border-radius:7px}
+footer{text-align:center;color:#625445;font-size:13px;margin-top:15px}
 [hidden]{display:none!important}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important}}
 </style>
+</head>
+<body>
 <main>
-<header><h1>小羊回家團圓小遊戲</h1><nav id="progress" aria-label="關卡進度"></nav></header>
-<section class="card" id="play">
-<h2 id="levelTitle"></h2>
-<p id="sheepName"></p>
+<header><h1>小羊回家團圓小遊戲</h1><p>完成隨機 3 個小遊戲，就能下載春聯。</p><nav id="trail" aria-label="本輪遊戲進度"></nav></header>
+<section class="panel" id="play" aria-labelledby="title">
+<div class="lead"><h2 id="title" tabindex="-1"></h2><span id="count"></span></div>
 <p id="instruction"></p>
-<canvas id="board" width="720" height="560" tabindex="0" aria-label="推磚棋盤，可用方向鍵移動" aria-describedby="instruction count"></canvas>
-<p id="count"></p>
+<div id="postcard">
+  <canvas id="scene" width="720" height="510" aria-hidden="true"></canvas>
+  <button type="button" class="object" id="lamp" hidden><span class="object-glyph" aria-hidden="true">🏮</span>點亮燈籠</button>
+  <div id="objects"></div>
+  <div id="cakeBoard" role="group" aria-label="接年糕的三個盤子" hidden></div>
+</div>
 <p id="status" role="status"></p>
-<div class="controls">
-<div class="arrows" id="arrows" role="group" aria-label="移動小羊" aria-describedby="controlTip">
-<button type="button" data-move="U" aria-label="向上">↑</button>
-<button type="button" data-move="L" aria-label="向左">←</button>
-<button type="button" data-move="D" aria-label="向下">↓</button>
-<button type="button" data-move="R" aria-label="向右">→</button>
-</div>
-<div class="control-tools">
-  <p class="control-tip" id="controlTip">點一下走一格<br>長按可以連走</p>
-  <button id="undo">復原</button>
-</div>
-</div>
-<div class="actions"><button id="reset">重來</button><button id="hint">提示</button><button class="primary" id="next" hidden>下一關</button></div>
+<p id="hintText" role="status" hidden></p>
+<div class="actions"><button id="hint" class="secondary" aria-controls="hintText" aria-expanded="false">提示</button><button id="next" class="primary" hidden>下一張</button></div>
 </section>
-<section class="card" id="reunion" hidden>
-<h2 id="reunionTitle" tabindex="-1">六隻小羊回家了！</h2>
-<canvas id="reunionBoard" width="720" height="500" aria-label="六隻小羊在掛滿燈籠的羊圈前團聚"></canvas>
-<p>紅帽、綠鈴、藍角、紫花、暖耳和星星，團圓過年。</p>
-<div class="actions"><button class="primary" id="claim">抽春聯</button></div>
-<p id="claimStatus" role="status"></p>
-</section>
-<section class="card" id="reward" hidden>
-<h2>小羊送你一張春聯！</h2>
-<p>每次通關隨機送一張，共六款可以蒐集。</p>
-<p id="collection" role="status"></p>
+<section class="panel" id="reward" hidden>
+<h2 id="rewardTitle" tabindex="-1">小羊送你一張春聯</h2>
+<p>共 6 款，隨機抽出 1 款。</p>
 <img id="poster" width="720" height="1080" alt="">
-<div class="actions"><a class="download" id="download">下載春聯</a><button id="share" hidden>分享／儲存</button><button id="replay">再抽一組關卡</button></div>
-<small id="saveStatus" role="status">也可以長按春聯圖片儲存。</small>
+<div class="actions"><a class="primary" id="download">下載春聯</a><button class="secondary" id="replay">再玩一次</button></div>
+<p id="saveStatus" role="status">手機也可以長按圖片儲存。</p>
 </section>
-<footer class="site-footer">
-  <p>遊戲企劃與製作 · <strong>BY YISIN</strong></p>
-  <p>AI 協作參與程式開發、關卡設計與春聯插畫</p>
-</footer>
+<footer>遊戲企劃與製作 · <strong>BY YISIN</strong> · AI 協作</footer>
 </main>
 <script>
 'use strict';
 const $=id=>document.getElementById(id);
-const canvas=$('board');
-const g=canvas.getContext('2d');
-const levels=[
-  {title:'石墩岔路', hint:'石墩堵住了左邊的直路。先從旁邊繞到上方，替兩塊磚留出轉向的空間。'},
-  {title:'雙踏板開門', hint:'左邊的磚正對著窄木板。先把它往右挪，再繞去它下方。'},
-  {title:'三排深水', hint:'先送中間的磚下水，再從右側繞過窄木板搬右邊的磚。', water:true},
-  {title:'單向柵門', hint:'下方的箭頭只准往右。先往上繞，從左邊進入下方凹槽附近。'},
-  {title:'四磚年貨庫', hint:'從起點往右走三步，把底排的磚推到最右邊的凹槽，再往上走。'},
-  {title:'水門倉庫', hint:'要留兩塊磚壓住踏板，另外兩塊用來填門後的水。', water:true, rows:["#########","####H####","####W####","####W####","####G####","# P   P #","# B B B #","#   B   #","#   S   #","#########"],
-    nextRoom:{title:'最後一渡', hint:'先從最右邊繞上岸，把右側的磚往左推一格。起點右邊有個凹槽，記得留一塊磚給它。', water:true}}
-];
-const variants=[
-  [
-    "########/# .   H#/# X #  #/# B S  #/#  B . #/#      #/########",
-    "########/#  .  H#/# X #  #/# B S  #/#  B . #/#      #/########",
-    "########/# .   H#/# X #. #/# B S  #/#  B   #/#      #/########",
-    "########/#    .H#/# X #  #/# B S. #/#  B   #/#      #/########",
-    "########/# .   H#/#   #  #/# B S  #/# XB . #/#      #/########",
-    "########/# .   H#/# X #  #/# B S  #/#  B   #/#     .#/########"
-  ],
-  [
-    "#########/#H     X#/######G##/# P    P#/# N B   #/# B  #  #/#   S   #/#########",
-    "#########/#H     X#/######G##/# P    P#/# N     #/# BB #  #/#   S   #/#########",
-    "#########/#H     X#/######G##/# P     #/# N   P #/# B  #B #/#   S   #/#########",
-    "#########/#H     X#/######G##/# P B  P#/# N     #/# B  #  #/#   S   #/#########",
-    "#########/#H     X#/######G##/# P     #/# N  P  #/# BB #  #/#   S   #/#########",
-    "#########/#H      #/######G##/# P    P#/# N B  X#/# B  #  #/#   S   #/#########"
-  ],
-  [
-    "#########/####H####/#WWWWWWW#/#WWWWWWW#/#WWWWWWW#/# B   B #/#  XBN  #/#   S   #/#########",
-    "#########/####H####/#WWWWWWW#/#WWWWWWW#/#WWWWWWW#/# B   BN#/#  XB   #/#   S   #/#########",
-    "#########/####H####/#WWWWWWW#/#WWWWWWW#/#WWWWWWW#/# B     #/#  XBNB #/#   S   #/#########",
-    "#########/####H####/#WWWWWWW#/#WWWWWWW#/#WWWWWWW#/# B   B #/#  XB N #/#   S   #/#########",
-    "#########/####H####/#WWWWWWW#/#WWWWWWW#/#WWWWWWW#/# B   B #/# B  NX #/#   S   #/#########",
-    "#########/####H####/#WWWWWWW#/#WWWWWWW#/#WWWWWWW#/# B   B #/#  XB   #/#  NS   #/#########"
-  ],
-  [
-    "########/#   . H#/# # #  #/# B BN #/# X #  #/#  .> S#/########",
-    "########/#   . H#/# # #  #/# B.B  #/# X #  #/#   >NS#/########",
-    "########/#   . H#/# # #  #/# B.BN #/# X #  #/#   > S#/########",
-    "########/#   . H#/# # #  #/# B BN #/#X  #  #/#  .> S#/########",
-    "########/#   .NH#/# # #  #/# B B  #/# X #  #/#  .> S#/########",
-    "########/#   . H#/# # #  #/# B B  #/# X #N #/#  .> S#/########"
-  ],
-  [
-    "#########/# .    H#/#   ##  #/# BX   .#/## B B  #/#   #   #/# S B.. #/#########",
-    "#########/# .    H#/#   ##  #/# BX   .#/##   B  #/#   #B  #/# S B.. #/#########",
-    "#########/# .    H#/#   ##  #/# B    .#/##XB B  #/#   #   #/# S B.. #/#########",
-    "#########/# .    H#/#   ##  #/# BX   .#/## B.B  #/#   #   #/# S B . #/#########",
-    "#########/# .    H#/#   ##  #/# BX   .#/## B B  #/#   #   #/# SB .. #/#########",
-    "#########/# .    H#/#   ##  #/# BX   .#/## B B. #/#   #   #/# S B . #/#########"
-  ],
-  [
-    "#########/#####H###/#WWWWWWW#/#WWWWWWW#/#WWWWWWW#/# B   B #/# BBXN< #/#   S.  #/#########",
-    "#########/#####H###/#WWWWWWW#/#WWWWWWW#/#WWWWWWW#/# B . B #/# BBXN< #/#   S   #/#########",
-    "#########/#####H###/#WWWWWWW#/#WWWWWWW#/#WWWWWWW#/#NB   B #/# BBX < #/#   S.  #/#########",
-    "#########/#####H###/#WWWWWWW#/#WWWWWWW#/#WWWWWWW#/#     B #/# BBXN< #/# B S.  #/#########",
-    "#########/#####H###/#WWWWWWW#/#WWWWWWW#/#WWWWWWW#/# B   B #/# BBXN< #/#  .S   #/#########",
-    "#########/#####H###/#WWWWWWW#/#WWWWWWW#/#WWWWWWW#/# B     #/# BBXN< #/#   SB. #/#########"
-  ]
-].map(group=>group.map(board=>board.split('/')));
-const progressKey='sheep-puzzle-six-level-progress';
-const variantsKey='sheep-puzzle-variant-set';
-const variantHints=[
-  '先看哪一塊磚有空間轉向。貼到牆邊就只能沿牆推。',
-  '先找出哪些位置能站到磚的另一側。每個藍色踏板都要留一塊磚壓住。',
-  '從羊圈正下方往回看，先選一條能用三塊磚接通的路。',
-  '先看紫色柵門的方向，再規劃小羊從哪一側繞到磚後面。',
-  '先處理靠近底邊的磚。推下一塊之前，留一格讓小羊繞到磚後面。',
-  '從羊圈正下方排出過河路，岸上的凹槽要留一塊可以推得到的磚。'
-];
 const flock=[
   {name:'紅帽',scarf:'#b84133',wool:'#fff4d9',accessory:'cap'},
   {name:'綠鈴',scarf:'#4d825a',wool:'#fff1d5',accessory:'bell'},
@@ -166,14 +92,6 @@ const flock=[
   {name:'暖耳',scarf:'#975839',wool:'#e7c3a0',accessory:'muffs'},
   {name:'星星',scarf:'#306777',wool:'#e5ddf2',accessory:'star'}
 ];
-let index=0, secondRoom=false, map, player, bricks, filled, history, won=false, gesture=null, facing=1;
-let selectedVariants;
-const vectors={L:[-1,0],R:[1,0],U:[0,-1],D:[0,1]};
-const gateDirections={'<':'L','>':'R','^':'U',v:'D'};
-const gateArrows={'<':'←','>':'→','^':'↑',v:'↓'};
-const keys={ArrowLeft:'L',ArrowRight:'R',ArrowUp:'U',ArrowDown:'D'};
-let boardLayout;
-let directionHold=null;
 function round(ctx,x,y,w,h,r,color){
   ctx.beginPath();ctx.roundRect(x,y,w,h,r);ctx.fillStyle=color;ctx.fill();
 }
@@ -231,450 +149,463 @@ function sheep(ctx,x,y,scale,options={}){
   }
   ctx.restore();
 }
-function plan({rows,water}){
-  const cells=rows.join('');
-  const width=rows[0].length;
-  return {cells,width,height:rows.length,home:cells.indexOf('H'),start:cells.indexOf('S'),water,
-    plates:[...cells].flatMap((tile,i)=>tile==='P'?[i]:[]),
-    goals:[...cells].flatMap((tile,i)=>tile==='.'?[i]:[]),
-    initial:[...cells].flatMap((tile,i)=>tile==='B'?[i]:[])};
-}
-function drawVariantSet(previous=[]){
-  return variants.map((group,i)=>{
-    const skip=previous[i];
-    if(skip===undefined)return Math.floor(Math.random()*group.length);
-    const choice=Math.floor(Math.random()*(group.length-1));
-    return choice>=skip?choice+1:choice;
+
+const scenes=[
+  {title:'燈籠影子戲', rule:'點亮燈籠，看看誰藏在影子裡。',
+    variants:[['帽沿','兔耳','尖耳'],['兔耳','金魚','帽沿'],['尖耳','燈籠','兔耳'],
+      ['金魚','帽沿','燈籠'],['燈籠','金魚','尖耳']],
+    sky:'#f6d2a0', land:'#bdcc9b', accent:'#a8413a'},
+  {title:'鈴聲叫小羊', rule:'照牧羊口令敲鈴，可以重複敲同一顆。', options:['小','大','中'],
+    variants:[['中','小','大','小'],['大','中','小','大'],['小','大','中','中'],['中','大','小','大']],
+    sky:'#dfebbd', land:'#a5c19b', accent:'#53795c', greeting:'綠鈴聽見聲音，從草堆裡跳出來。'},
+  {title:'哪個紅包有福', rule:'每回合按小羊要的圖案找紅包。', options:['金魚','元寶','橘子'],
+    variants:[['橘子','金魚','元寶'],['元寶','橘子','金魚'],['金魚','元寶','橘子'],['橘子','元寶','金魚']],
+    sky:'#f8ccba', land:'#e6ad82', accent:'#ab4a55', greeting:'藍角抱著大紅包出來拜年。'},
+  {title:'梅花找搭檔', rule:'每次翻兩張，找出三組相同的花。',
+    variants:[['🌸','🌼','🌺','🌼','🌸','🌺'],['🌼','🌸','🌸','🌺','🌺','🌼'],
+      ['🌺','🌸','🌼','🌸','🌺','🌼'],['🌸','🌺','🌼','🌺','🌼','🌸']],
+    sky:'#efdce8', land:'#d7bad1', accent:'#8d5d84', greeting:'紫花從梅花樹後探頭。'},
+  {title:'幫暖耳接年糕', rule:'點年糕正下方的盤子，接到三塊就過關。',
+    variants:[[0,1,2],[0,2,1],[1,0,2],[1,2,0],[2,0,1],[2,1,0]],
+    sky:'#f8dfac', land:'#d8c18e', accent:'#9b613d', greeting:'三塊都接到了！暖耳端著熱年糕來團圓。'},
+  {title:'星星照回家', rule:'選三顆星，每一排、每一欄各一顆。再點一次可取消。',
+    variants:[[1,1,0,1,0,1,0,1,1],[1,0,1,1,1,0,0,1,1],[0,1,1,1,1,0,1,0,1],[1,1,1,0,1,0,1,0,1]],
+    sky:'#b9c3e2', land:'#8799b5', accent:'#536899', greeting:'星星從月亮旁滑下來，準備跟大家會合。'}
+];
+const greetings=['喜氣羊羊','羊眉吐氣','三羊開泰','吉羊如意','福氣滿羊','羊年大吉'];
+const collectionKey='sheep-puzzle-couplet-collection';
+const roundKey='sheep-collect-previous-questions';
+const gamesPerRound=3;
+const shadowClues={
+  帽沿:{name:'紅帽小羊',clue:'有蓬鬆的羊毛，頭上戴著毛球帽'},
+  兔耳:{name:'兔子',clue:'頭上有兩隻長長的耳朵'},
+  尖耳:{name:'狐狸',clue:'有兩隻尖耳朵和一條翹尾巴'},
+  金魚:{name:'金魚',clue:'身體圓圓的，後面有一條扇形尾巴'},
+  燈籠:{name:'燈籠',clue:'上面有掛繩，下面有短短的流蘇'}
+};
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+let index=0, questions=[], values=[], order=[], chosen=new Set(), openCards=[], completed=0, finished=false, animation=0;
+let roundGames=[],roundStep=0;
+const paths=Object.fromEntries(greetings.map(text=>[text,'couplets/'+encodeURIComponent(text+'.png')]));
+function drawQuestions(){
+  let previous=questions;
+  if(!previous.length){
+    try{
+      const saved=JSON.parse(localStorage.getItem(roundKey)??'[]');
+      if(Array.isArray(saved))previous=saved;
+    }catch{}
+  }
+  questions=scenes.map((scene,i)=>{
+    const available=scene.variants.map((_,j)=>j).filter(j=>j!==previous[i]);
+    return available[Math.floor(Math.random()*available.length)];
   });
+  try{localStorage.setItem(roundKey,JSON.stringify(questions));}catch{}
 }
-function currentRoom(){
-  const level=levels[index];
-  if(level.nextRoom&&!secondRoom)return level;
-  const room=secondRoom?level.nextRoom:level;
-  const pick=selectedVariants[index];
-  return {...room,rows:variants[index][pick],hint:pick===0?room.hint:variantHints[index]};
-}
-function goalCount(){ return map.goals.filter(goal=>bricks.includes(goal)).length; }
-function plateCount(){return map.plates.filter(plate=>bricks.includes(plate)).length;}
-function gateClosed(tile){return map.cells[tile]==='G'&&plateCount()!==map.plates.length;}
-function wet(tile){return map.cells[tile]==='W'&&!filled.includes(tile);}
-function blocksDirection(tile,direction){
-  const allowed=gateDirections[map.cells[tile]];
-  return allowed&&allowed!==direction;
-}
-function saveMove(){history.push({player,bricks,filled,facing});}
-function say(text){$('status').textContent=text;}
-function draw(){
-  const cell=Math.min(72,Math.floor(684/map.width),Math.floor(530/map.height));
-  const left=(720-cell*map.width)/2, top=(560-cell*map.height)/2;
-  boardLayout={cell,left,top};
-  g.fillStyle='#e5ebc9';g.fillRect(0,0,720,560);
-  [...map.cells].forEach((tile,i)=>{
-    const col=i%map.width, row=Math.floor(i/map.width);
-    const x=left+col*cell,y=top+row*cell,r=cell/2;
-    round(g,x+1,y+1,cell-2,cell-2,7,tile==='#'?'#72846a':(col+row)%2?'#cbdba9':'#d6e3b6');
-    if(tile==='#'){
-      stroke(g,[[x+9,y+cell*.62],[x+cell-9,y+cell*.62]],'#536951',3);
-      stroke(g,[[x+r,y+10],[x+r,y+cell*.62]],'#536951',3);
-    }
-    if(tile==='X'){
-      round(g,x+cell*.13,y+cell*.19,cell*.74,cell*.69,13,'#68736b');
-      round(g,x+cell*.18,y+cell*.15,cell*.64,cell*.54,12,'#a0aa9b');
-      stroke(g,[[x+cell*.28,y+cell*.38],[x+cell*.45,y+cell*.28]],'#c7cec0',3);
-    }
-    if(tile==='N'){
-      round(g,x+2,y+2,cell-4,cell-4,7,'#8dbbc0');
-      round(g,x+cell*.24,y+cell*.08,cell*.52,cell*.84,5,'#c49662');
-      for(const offset of [.3,.5,.7])
-        stroke(g,[[x+cell*.26,y+cell*offset],[x+cell*.74,y+cell*offset]],'#8b693e',2);
-    }
-    if(gateArrows[tile]){
-      round(g,x+cell*.10,y+cell*.12,cell*.8,cell*.76,8,'#663c74');
-      word(g,gateArrows[tile],x+r,y+r,cell*.57,'#fff0d0');
-    }
-    if(tile==='.'||tile==='P'){
-      round(g,x+cell*.11,y+cell*.10,cell*.78,cell*.76,7,tile==='P'?'#356e7a':'#88613c');
-      round(g,x+cell*.17,y+cell*.16,cell*.66,cell*.64,5,tile==='P'?'#a4d7db':'#eed19b');
-      stroke(g,[[x+cell*.22,y+cell*.45],[x+cell*.78,y+cell*.45]],tile==='P'?'#659ba6':'#be9667',3);
-    }
-    if(tile==='G'){
-      const closed=gateClosed(i);
-      round(g,x+cell*.1,y+cell*.12,cell*.13,cell*.76,3,'#356e7a');
-      round(g,x+cell*.77,y+cell*.12,cell*.13,cell*.76,3,'#356e7a');
-      if(closed){
-        for(const offset of [.30,.44,.58,.72])
-          stroke(g,[[x+cell*offset,y+cell*.20],[x+cell*offset,y+cell*.80]],'#356e7a',4);
-        stroke(g,[[x+cell*.18,y+r],[x+cell*.82,y+r]],'#356e7a',4);
-      }
-    }
-    if(tile==='W'){
-      if(wet(i)){
-        round(g,x+1,y+1,cell-2,cell-2,7,'#78afbd');
-        stroke(g,[[x+r-cell*.2,y+r],[x+r+cell*.2,y+r]],'#c9edf0',3);
-      }else{
-        round(g,x+cell*.13,y+cell*.14,cell*.74,cell*.72,7,'#ad7952');
-        stroke(g,[[x+r-cell*.23,y+r],[x+r+cell*.23,y+r]],'#eac79d',3);
-      }
-    }
-    if(tile==='H'){
-      const open=goalCount()===map.goals.length;
-      round(g,x+r-cell*.29,y+r-cell*.12,cell*.58,cell*.47,5,'#f8ecd0');
-      g.beginPath();g.moveTo(x+r-cell*.37,y+r-cell*.11);g.lineTo(x+r,y+cell*.14);
-      g.lineTo(x+r+cell*.37,y+r-cell*.11);g.closePath();g.fillStyle=open?'#a64534':'#725f4a';g.fill();
-      round(g,x+r-cell*.12,y+r,cell*.24,cell*.34,3,open?'#4e7650':'#846950');
-      if(!open)word(g,'•',x+r,y+r+cell*.16,cell*.3,'#ffe4a1');
-    }
-    if(bricks.includes(i)){
-      const seated=tile==='.'||tile==='P';
-      round(g,x+cell*.13,y+cell*.18,cell*.74,cell*.70,6,tile==='P'?'#255e63':seated?'#846328':'#7e462f');
-      round(g,x+cell*.13,y+cell*.12,cell*.74,cell*.66,6,tile==='P'?'#448578':seated?'#e2a942':'#b8694b');
-      stroke(g,[[x+cell*.18,y+cell*.43],[x+cell*.82,y+cell*.43]],'#ffe0ad88',3);
-    }
+function startRound(focus){
+  const available=scenes.map((_,i)=>i);
+  roundGames=Array.from({length:gamesPerRound},()=>{
+    const choice=Math.floor(Math.random()*available.length);
+    return available.splice(choice,1)[0];
   });
-  sheep(g,left+(player%map.width+.5)*cell,top+(Math.floor(player/map.width)+.45)*cell,cell/65,
-    {flip:facing,pose:won?'jump':'stand',character:flock[index]});
-  $('count').textContent=[
-    map.goals.length?'歸位磚塊 '+goalCount()+'／'+map.goals.length:'',
-    map.plates.length?'壓住的踏板 '+plateCount()+'／'+map.plates.length:'',
-    map.water?'已填水格 '+filled.length:''
-  ].filter(Boolean).join(' · ');
-  $('undo').disabled=won||!history.length;
+  drawQuestions();
+  roundStep=0;
+  index=roundGames[roundStep];
+  startScene(focus);
 }
-function move(direction,allowPush=true){
-  if(won||$('play').hidden)return;
-  const [dx,dy]=vectors[direction];
-  const step=dy*map.width+dx;
-  const to=player+step;
-  if(map.cells[to]==='#'){say('這邊有牆。');return;}
-  if(map.cells[to]==='X'){say('石墩搬不動，從旁邊繞過去。');return;}
-  if(blocksDirection(player,direction)||blocksDirection(to,direction)){
-    say('紫色柵門只能沿箭頭方向通過。');return;
-  }
-  if(gateClosed(to)){say('用磚壓住所有藍色踏板，柵門才會打開。');return;}
-  if(wet(to)){say('先把普通磚推進水裡，墊出踏腳石。');return;}
-  if(to===map.home&&goalCount()!==map.goals.length){say('所有磚塊歸位後，羊圈才會開門。');return;}
-  const pushed=bricks.includes(to);
-  if(pushed&&!allowPush){
-    say('輕點方向鍵一次，就能推磚。');return;
-  }
-  const beyond=to+step;
-  if(pushed&&map.cells[beyond]==='N'){say('木板太窄，只能讓小羊通過。');return;}
-  if(pushed&&blocksDirection(beyond,direction)){say('磚塊也要沿柵門的箭頭方向通過。');return;}
-  if(pushed&&(map.cells[beyond]==='#'||map.cells[beyond]==='X'||beyond===map.home||bricks.includes(beyond)
-    ||map.cells[beyond]==='G'&&(gateClosed(beyond)||map.plates.includes(to)))){
-    say('磚塊推不動。試試從另一側推。');return;
-  }
-  saveMove();
-  if(dx)facing=dx;
-  if(pushed){
-    if(wet(beyond)){bricks=bricks.filter(brick=>brick!==to);filled=[...filled,beyond];}
-    else bricks=bricks.map(brick=>brick===to?beyond:brick);
-  }
-  player=to;
-  won=player===map.home;
-  say(won?'小羊到家了！':map.goals.length&&goalCount()===map.goals.length
-    ?(map.water?'凹槽已填好。確認踏腳石連到羊圈。':'磚塊全歸位了！往羊圈走。'):
-    map.plates.length&&plateCount()===map.plates.length?'踏板都壓住了，柵門已打開。':'');
-  if(won){
-    const more=levels[index].nextRoom&&!secondRoom;
-    if(more)say('已通過水門倉庫！再渡過最後一道河就到家。');
-    else $('progress').children[index].classList.add('done');
-    if(index===levels.length-1&&!more){draw();showReunion();return true;}
-    $('next').hidden=false;$('next').textContent=more?'前往河邊':'下一關';$('next').focus();
-  }
-  draw();
-  return true;
+function shadowTarget(){
+  return scenes[0].variants[questions[0]][0];
 }
-function initialize(){
-  stopDirectionHold();
-  const selected=levels[index];
-  const level=currentRoom();
-  map=plan(level);player=map.start;bricks=[...map.initial];filled=[];
-  history=[];gesture=null;won=false;facing=1;
-  try{
-    localStorage.setItem(progressKey,index+':'+Number(secondRoom));
-    localStorage.setItem(variantsKey,JSON.stringify(selectedVariants));
-  }catch{}
-  $('play').hidden=false;$('reward').hidden=true;$('reunion').hidden=true;$('next').hidden=true;
-  $('sheepName').textContent='這關的小羊：'+flock[index].name;
-  const objective=map.plates.length
-    ?'用磚壓住所有藍色踏板，柵門就會打開。'+(map.water?'再用剩下的磚填水。':'')
-    :map.water
-      ?(map.goals.length?'用三塊磚填水過河，留一塊推進凹槽，羊圈才會開門。':'把磚塊推進水裡當踏腳石，再走進羊圈。')
-      :'把磚塊推進地上的方形凹槽，再走進羊圈。';
-  $('instruction').textContent=objective+
-    (map.cells.includes('X')?' 灰色石墩推不動。':'')+
-    (map.cells.includes('N')?' 窄木板只限小羊。':'')+
-    (/[<>^v]/.test(map.cells)?' 紫色柵門只准順著箭頭走。':'');
-  $('levelTitle').textContent=(index+1)+'．'+level.title+(selected.nextRoom?(secondRoom?'（2／2）':'（1／2）'):'');
-  $('progress').replaceChildren(...levels.map((_,i)=>{
-    const item=document.createElement('span');item.textContent=i+1;
-    item.className=i<index?'done':i===index?'current':'';
-    if(i===index)item.setAttribute('aria-current','step');
+function drawYuanbao(){
+  const icon=document.createElement('canvas');
+  icon.width=112;icon.height=78;
+  const ctx=icon.getContext('2d');
+  ctx.beginPath();
+  ctx.moveTo(11,27);
+  ctx.bezierCurveTo(24,29,30,32,39,33);
+  ctx.bezierCurveTo(44,18,48,14,56,14);
+  ctx.bezierCurveTo(64,14,68,18,73,33);
+  ctx.bezierCurveTo(82,32,88,29,101,27);
+  ctx.bezierCurveTo(97,49,86,62,73,64);
+  ctx.lineTo(39,64);
+  ctx.bezierCurveTo(26,62,15,49,11,27);
+  ctx.closePath();
+  ctx.fillStyle='#d89123';ctx.fill();
+  ctx.strokeStyle='#8f4a17';ctx.lineWidth=3;ctx.stroke();
+  ctx.beginPath();
+  ctx.moveTo(13,29);
+  ctx.bezierCurveTo(28,36,39,38,46,37);
+  ctx.bezierCurveTo(50,23,52,18,56,18);
+  ctx.bezierCurveTo(60,18,62,23,66,37);
+  ctx.bezierCurveTo(73,38,84,36,99,29);
+  ctx.bezierCurveTo(89,44,74,48,56,48);
+  ctx.bezierCurveTo(38,48,23,44,13,29);
+  ctx.fillStyle='#ffda68';ctx.fill();
+  stroke(ctx,[[34,53],[45,56],[67,56],[78,53]],'#f4b74a',3);
+  return icon;
+}
+function drawShadow(shape){
+  const card=document.createElement('canvas');
+  card.width=112;card.height=78;
+  const ctx=card.getContext('2d');
+  const ink='#583d46';
+  ellipse(ctx,56,70,33,4,'#c0966e');
+  if(shape==='兔耳'){
+    ellipse(ctx,56,61,22,11,ink);dot(ctx,56,38,18,ink);
+    ellipse(ctx,47,19,6,16,ink);ellipse(ctx,64,20,6,15,ink);
+  }else if(shape==='尖耳'){
+    ctx.beginPath();ctx.moveTo(33,30);ctx.lineTo(36,12);ctx.lineTo(51,27);
+    ctx.lineTo(63,27);ctx.lineTo(77,12);ctx.lineTo(81,32);ctx.lineTo(71,53);ctx.lineTo(43,53);
+    ctx.closePath();ctx.fillStyle=ink;ctx.fill();
+    ellipse(ctx,54,60,21,11,ink);
+    stroke(ctx,[[70,65],[88,63],[92,54]],ink,8);
+  }else if(shape==='金魚'){
+    ellipse(ctx,49,40,26,17,ink);
+    ctx.beginPath();ctx.moveTo(68,40);
+    ctx.quadraticCurveTo(84,24,99,24);
+    ctx.quadraticCurveTo(88,40,99,56);
+    ctx.quadraticCurveTo(83,55,68,40);ctx.fillStyle=ink;ctx.fill();
+    dot(ctx,33,36,2.6,'#f7dcb8');
+    stroke(ctx,[[55,37],[63,44],[55,47]],'#79515b',3);
+  }else if(shape==='燈籠'){
+    stroke(ctx,[[56,5],[56,20]],ink,4);
+    round(ctx,40,18,32,7,3,ink);
+    ellipse(ctx,56,39,24,17,ink);
+    round(ctx,41,53,30,6,3,ink);
+    for(const x of [50,56,62])stroke(ctx,[[x,58],[x,66]],ink,2);
+  }else{
+    for(const x of [24,37,58,70])round(ctx,x,51,6,16,2,ink);
+    ellipse(ctx,49,46,29,17,ink);
+    for(const [x,y,r] of [[23,40,10],[34,31,12],[49,29,13],[62,32,12],[70,43,11]])
+      dot(ctx,x,y,r,ink);
+    ellipse(ctx,18,38,8,4,ink);
+    ellipse(ctx,83,39,14,12,ink);
+    ellipse(ctx,73,36,9,4,'#79515b');
+    ellipse(ctx,93,43,7,5,ink);
+    dot(ctx,89,37,1.7,'#f7dcb8');
+    round(ctx,71,23,26,6,3,ink);
+    round(ctx,76,15,17,11,4,ink);
+    dot(ctx,84,15,3.5,ink);
+  }
+  return card;
+}
+
+function ellipse(ctx,x,y,width,height,color){
+  ctx.beginPath();
+  ctx.ellipse(x,y,width,height,0,0,Math.PI*2);
+  ctx.fillStyle=color;
+  ctx.fill();
+}
+function scenery(ctx,place){
+  ctx.fillStyle=place.sky;ctx.fillRect(0,0,720,510);
+  dot(ctx,573,99,49,'#fff0bd');
+  ellipse(ctx,104,374,294,188,place.land);
+  ellipse(ctx,595,374,290,198,place.land);
+  ctx.fillStyle=place.land;ctx.fillRect(0,343,720,167);
+  const shade=place.accent;
+  round(ctx,257,137,206,153,15,'#fff0d1');
+  ctx.beginPath();ctx.moveTo(224,157);ctx.lineTo(360,72);ctx.lineTo(496,157);ctx.closePath();
+  ctx.fillStyle=shade;ctx.fill();
+  round(ctx,320,195,80,95,10,'#795540');
+  for(const x of [279,441]){
+    stroke(ctx,[[x,161],[x,198]],'#76503e',4);
+    ellipse(ctx,x,206,14,17,shade);
+    stroke(ctx,[[x,221],[x,230]],'#bd813f',3);
+  }
+  for(let i=0;i<8;i++){
+    const x=36+i*92,y=425+(i*29)%51;
+    stroke(ctx,[[x-8,y],[x,y-6],[x+8,y]],'#59674175',3);
+  }
+}
+function drawPlay(progress=0){
+  const ctx=$('scene').getContext('2d');
+  const place=scenes[index];
+  scenery(ctx,place);
+  if(index===0&&completed===0){
+    ctx.fillStyle='#29233799';ctx.fillRect(0,0,720,510);
+  }
+  if(!finished)return;
+  round(ctx,319,195,82,95,10,'#fff0bd');
+  const x=360+(index%2?1:-1)*(1-progress)*180;
+  const y=427+Math.sin(progress*Math.PI*4)*12*(1-progress);
+  ellipse(ctx,x,464,59,10,'#55463629');
+  sheep(ctx,x,y,2.2,{character:flock[index],pose:progress<1?'jump':'stand'});
+}
+function animate(duration,paint,done){
+  cancelAnimationFrame(animation);
+  if(reduce){paint(1);done();return;}
+  const from=performance.now();
+  function frame(now){
+    const progress=Math.min(1,(now-from)/duration);
+    paint(progress);
+    if(progress<1)animation=requestAnimationFrame(frame);
+    else done();
+  }
+  animation=requestAnimationFrame(frame);
+}
+function paintTrail(finished){
+  $('trail').replaceChildren(...roundGames.map((game,i)=>{
+    const item=document.createElement('span');
+    item.textContent=i+1;
+    item.title=flock[game].name;
+    if(i<finished)item.className='done';
+    else if(i===roundStep)item.setAttribute('aria-current','step');
     return item;
   }));
-  say('');draw();
 }
-function stopDirectionHold(){
-  if(!directionHold)return;
-  clearTimeout(directionHold.timer);
-  directionHold.button.classList.remove('is-pressed');
-  directionHold=null;
-}
-const arrows=$('arrows');
-arrows.addEventListener('pointerdown',event=>{
-  const button=event.target.closest('button[data-move]');
-  if(!button||event.button!==0||directionHold||won)return;
-  const hold={button,id:event.pointerId,repeated:false,timer:null};
-  directionHold=hold;
-  button.setPointerCapture(event.pointerId);
-  button.classList.add('is-pressed');
-  function repeat(){
-    if(directionHold!==hold)return;
-    hold.repeated=true;
-    if(move(button.dataset.move,false)&&!won)hold.timer=setTimeout(repeat,125);
+function starHint(){
+  const arrangements=[[0,4,8],[0,5,7],[1,3,8],[1,5,6],[2,3,7],[2,4,6]];
+  const solutions=arrangements.filter(stars=>stars.every(i=>values[i]));
+  const describe=i=>'第 '+(Math.floor(i/3)+1)+' 排、第 '+(i%3+1)+' 欄';
+  const matched=solutions.find(stars=>[...chosen].every(i=>stars.includes(i)));
+  if(matched){
+    const next=matched.find(i=>!chosen.has(i));
+    return '試著點亮'+describe(next)+'的星星。';
   }
-  hold.timer=setTimeout(repeat,280);
-});
-arrows.addEventListener('pointerup',event=>{
-  if(directionHold?.id!==event.pointerId)return;
-  const {button,repeated}=directionHold;
-  stopDirectionHold();
-  if(!repeated)move(button.dataset.move);
-});
-for(const type of ['pointercancel','lostpointercapture']){
-  arrows.addEventListener(type,event=>{
-    if(directionHold?.id===event.pointerId)stopDirectionHold();
+  const remove=[...chosen].find(i=>!solutions[0].includes(i));
+  return '這幾顆星排不成一排一欄各一顆。先取消'+describe(remove)+'的星星。';
+}
+function nextHint(){
+  if(index===0)return completed===0
+    ?'先點亮燈籠，才能看到影子。'
+    :shadowClues[shadowTarget()].clue+'。';
+  if(index===1)return '下一顆敲「'+order[completed]+'鈴」。';
+  if(index===2)return '找有「'+order[completed]+'」圖案的紅包。';
+  if(index===3){
+    if(openCards.length===2)return '等兩張牌蓋回去，再試下一對。';
+    const first=openCards[0]??values.findIndex((_,i)=>!chosen.has(i));
+    const next=openCards.length===1?values.findIndex((flower,i)=>i!==first&&flower===values[first]):first;
+    return '從左到右數，先翻第 '+(Math.floor(next/3)+1)+' 排第 '+(next%3+1)+' 張。';
+  }
+  if(index===4)return '這塊年糕落向'+plateNames[values[completed]]+'，點那個盤子接住。';
+  return starHint();
+}
+function updateHint(){
+  if(!finished&&!$('hintText').hidden)$('hintText').textContent=nextHint();
+}
+function setHintVisible(visible){
+  $('hintText').hidden=!visible;
+  $('hint').setAttribute('aria-expanded',String(visible));
+  if(visible)updateHint();
+  else $('hintText').textContent='';
+}
+function showHint(){
+  if(!finished)setHintVisible($('hintText').hidden);
+}
+function finishScene(){
+  finished=true;
+  setHintVisible(false);
+  $('hint').hidden=true;
+  $('objects').hidden=true;
+  $('cakeBoard').hidden=true;
+  paintTrail(roundStep+1);
+  $('status').textContent=index===0
+    ?'找到'+shadowClues[shadowTarget()].name+'了！紅帽從燈籠後跳出來。'
+    :scenes[index].greeting;
+  animate(650,drawPlay,()=>{
+    if(roundStep===roundGames.length-1){drawReward();return;}
+    $('next').hidden=false;
+    $('next').focus();
   });
 }
-arrows.addEventListener('contextmenu',event=>event.preventDefault());
-arrows.addEventListener('click',event=>{
-  const direction=event.target.closest('button[data-move]')?.dataset.move;
-  if(direction&&event.detail===0)move(direction);
-});
-window.addEventListener('blur',stopDirectionHold);
-document.addEventListener('visibilitychange',()=>{if(document.hidden)stopDirectionHold();});
-document.addEventListener('keydown',event=>{
-  const direction=keys[event.key];
-  if(!direction||$('play').hidden||event.altKey||event.ctrlKey||event.metaKey)return;
-  event.preventDefault();move(direction);
-});
-function boardPoint(event){
-  const rect=canvas.getBoundingClientRect();
-  return [(event.clientX-rect.left)*720/rect.width,(event.clientY-rect.top)*560/rect.height];
+const plateNames=['左邊','中間','右邊'];
+function dropCake(){
+  const target=values[completed];
+  updateHint();
+  $('count').textContent=completed+'／3';
+  const plates=[...$('cakeBoard').children];
+  plates.forEach(plate=>{
+    plate.classList.remove('ready');
+    plate.removeAttribute('aria-describedby');
+  });
+  const ctx=$('scene').getContext('2d');
+  const x=149+211*target;
+  animate(620,t=>{
+    scenery(ctx,scenes[index]);
+    const y=111+182*(1-(1-t)**2);
+    ellipse(ctx,x,351,46,8,'#69543032');
+    round(ctx,x-43,y-18,86,44,10,'#ac5a32');
+    round(ctx,x-43,y-22,86,32,9,'#e5a85d');
+    round(ctx,x-36,y-18,72,13,6,'#ffda92');
+    for(const dx of [-20,0,20])dot(ctx,x+dx,y-11,3,'#a04932');
+  },()=>{
+    plates[target].classList.add('ready');
+    plates[target].setAttribute('aria-describedby','status');
+    $('status').textContent='年糕在'+plateNames[target]+'的盤子上方。';
+  });
 }
-function tileAt(x,y){
-  const {cell,left,top}=boardLayout;
-  const col=Math.floor((x-left)/cell),row=Math.floor((y-top)/cell);
-  return col<0||row<0||col>=map.width||row>=map.height?-1:row*map.width+col;
-}
-canvas.addEventListener('pointerdown',event=>{
-  if(event.button!==0||gesture||won)return;
-  const [x,y]=boardPoint(event);
-  const tile=tileAt(x,y);
-  gesture={id:event.pointerId,x,y,tile};
-  canvas.setPointerCapture(event.pointerId);
-});
-canvas.addEventListener('pointerup',event=>{
-  if(gesture?.id!==event.pointerId)return;
-  const [x,y]=boardPoint(event);
-  const {tile}=gesture;
-  const dx=x-gesture.x,dy=y-gesture.y;
-  gesture=null;
-  if(Math.max(Math.abs(dx),Math.abs(dy))>=29){
-    move(Math.abs(dx)>Math.abs(dy)?(dx>0?'R':'L'):(dy>0?'D':'U'));
-    return;
-  }
-  const adjacent=Object.entries(vectors).find(([, [col,row]])=>tile===player+col+row*map.width);
-  if(adjacent)move(adjacent[0]);
-});
-for(const type of ['pointercancel','lostpointercapture'])
-  canvas.addEventListener(type,event=>{if(gesture?.id===event.pointerId)gesture=null;});
-$('undo').onclick=()=>{
-  stopDirectionHold();
-  if(won||!history.length)return;
-  ({player,bricks,filled,facing}=history.pop());say('已復原一步。');draw();
-};
-$('reset').onclick=initialize;
-$('hint').onclick=()=>{if(!won)say(currentRoom().hint);};
-$('next').onclick=()=>{
-  if(!won)return;
-  if(levels[index].nextRoom&&!secondRoom){secondRoom=true;initialize();canvas.focus();return;}
-  if(index<levels.length-1){index++;initialize();canvas.focus();}
-};
-
-const blessings=[
-  {text:'喜氣羊羊',action:'小羊跳過紅鞭炮',red:'#b53743',paper:'#ffdb8c',pose:'jump'},
-  {text:'羊眉吐氣',action:'小羊起舞舞燈籠',red:'#9a3b57',paper:'#ffd7ab',pose:'dance'},
-  {text:'三羊開泰',action:'三隻小羊疊成金字塔',red:'#a93c2a',paper:'#ffe3a0',pose:'stack'},
-  {text:'吉羊如意',action:'小羊抱紅包鞠躬拜年',red:'#96383c',paper:'#ffd68b',pose:'bow'},
-  {text:'福氣滿羊',action:'小羊趴在元寶上打瞌睡',red:'#a2344a',paper:'#ffcba6',pose:'sleep'},
-  {text:'羊年大吉',action:'小羊坐著玩風車',red:'#9f422e',paper:'#ffe2a9',pose:'spin'}
-];
-let previous=-1;
-const collectionKey='sheep-puzzle-couplet-collection';
-const collected=new Set();
-try{
-  const saved=JSON.parse(localStorage.getItem(collectionKey)??'[]');
-  if(Array.isArray(saved)){
-    for(const {text} of blessings)if(saved.includes(text))collected.add(text);
-  }
-}catch{}
-let posterUrl=null, posterFile=null;
-const saveHint='也可以長按春聯圖片儲存。';
-function lantern(ctx,x,y){
-  stroke(ctx,[[x,y-46],[x,y-23]],'#94412e',5);
-  round(ctx,x-27,y-23,54,44,16,'#d84e4c');
-  stroke(ctx,[[x-10,y-20],[x-10,y+18]],'#ffd888',3);
-  stroke(ctx,[[x+10,y-20],[x+10,y+18]],'#ffd888',3);
-  stroke(ctx,[[x,y+22],[x,y+35]],'#b7672e',4);
-}
-function showReunion(){
-  $('play').hidden=true;$('reunion').hidden=false;$('claim').disabled=true;
-  $('claimStatus').textContent='';$('reunionTitle').focus();
-  const ctx=$('reunionBoard').getContext('2d');
-  const duration=matchMedia('(prefers-reduced-motion: reduce)').matches?0:2850;
-  const start=performance.now();
-  function frame(now){
-    const t=duration?Math.min(1,(now-start)/duration):1;
-    ctx.fillStyle='#f6dfae';ctx.fillRect(0,0,720,500);
-    round(ctx,0,290,720,210,0,'#cad6a2');
-    round(ctx,218,140,284,176,16,'#fff0cc');
-    ctx.beginPath();ctx.moveTo(190,156);ctx.lineTo(360,68);ctx.lineTo(530,156);ctx.closePath();
-    ctx.fillStyle='#a54036';ctx.fill();
-    round(ctx,321,208,78,108,9,'#805142');
-    word(ctx,'福',360,193,32,'#a43f34');
-    lantern(ctx,267,192);lantern(ctx,453,192);
-    for(let i=0;i<14;i++){
-      const x=26+i*51,y=52+(i*31)%142+(t<1?Math.sin(t*4+i)*17:0);
-      word(ctx,'✦',x,y,i%2?18:13,i%2?'#bf5a43':'#a77b2c');
-    }
-    flock.forEach((character,i)=>{
-      const phase=Math.min(1,Math.max(0,(t-i*.075)/.56));
-      const arrival=1-(1-phase)**2;
-      const x=360+(i%3-1)*103+(i<3?-44:44);
-      const y=i<3?346:429;
-      const fromX=i%2?-64:784;
-      const hop=phase>0&&phase<1?Math.abs(Math.sin(phase*Math.PI*4))*22:0;
-      sheep(ctx,fromX+(x-fromX)*arrival,y+55*(1-arrival)-hop,1.55,
-        {character,pose:hop>4?'jump':'stand'});
+function startCake(){
+  $('cakeBoard').replaceChildren(...plateNames.map((name,i)=>{
+    const button=document.createElement('button');
+    button.type='button';button.className='cake-plate';button.textContent=name+'的盤子';
+    button.addEventListener('click',()=>{
+      if(finished)return;
+      if(i!==values[completed]){
+        $('status').textContent='年糕在'+plateNames[values[completed]]+'，再試試。';return;
+      }
+      completed++;
+      $('count').textContent=completed+'／3';
+      if(completed===values.length)finishScene();
+      else{
+        $('status').textContent='接到了！下一塊年糕來囉。';
+        dropCake();
+      }
     });
-    if(t<1)requestAnimationFrame(frame);
-    else $('claim').disabled=false;
-  }
-  frame(start);
+    return button;
+  }));
+  dropCake();
 }
-$('claim').onclick=()=>{
-  try{reward();}
-  catch(error){
-    console.error('Spring couplet generation failed',error);
-    $('claimStatus').textContent='春聯暫時無法產生，請再點一次「抽春聯」。';
-  }
-};
-function scene(ctx,pose,character,red,paper){
-  dot(ctx,360,809,133,paper);
-  dot(ctx,360,809,118,'#fff0c3');
-  if(pose==='stack'){
-    sheep(ctx,301,833,2.15,{character:flock[0]});
-    sheep(ctx,417,833,2.15,{character:flock[1]});
-    sheep(ctx,360,758,2.15,{pose:'jump',character});
-  } else if(pose==='jump'){
-    stroke(ctx,[[275,859],[289,850]],'#bb7547',4);
-    stroke(ctx,[[285,880],[310,870]],'#bb7547',4);
-    sheep(ctx,350,791,3.55,{pose,angle:-.28,character});
-    for(let i=0;i<3;i++)round(ctx,380+i*20,867-i*6,14,29,4,'#c83f48');
-    word(ctx,'✦',442,858,36,'#9b5628');
-  } else if(pose==='dance'){
-    sheep(ctx,345,824,3.55,{pose,angle:.17,character});
-    lantern(ctx,435,771);word(ctx,'♪',281,751,43,'#8b4b3a');word(ctx,'♫',407,735,32,'#8b4b3a');
-  } else if(pose==='bow'){
-    sheep(ctx,350,812,3.45,{pose,angle:.24,character});
-    round(ctx,382,827,58,66,7,'#c83f48');
-    word(ctx,'福',411,859,29,'#ffe6a4');
-  } else if(pose==='sleep'){
-    round(ctx,270,854,180,34,17,'#d79a3e');
-    round(ctx,293,840,134,31,16,'#efb84e');
-    sheep(ctx,342,824,3.2,{pose,angle:-.10,character});
-    word(ctx,'z',412,767,35,'#855231');word(ctx,'z',435,745,26,'#855231');
-  } else {
-    sheep(ctx,323,825,3.25,{pose,angle:-.08,character});
-    stroke(ctx,[[398,877],[437,775]],'#87573c',6);
-    ctx.save();ctx.translate(437,775);
-    for(const color of ['#d95658','#608762','#e89a45','#6d82a7']){
-      ctx.beginPath();ctx.moveTo(0,0);ctx.quadraticCurveTo(-5,-38,29,-36);ctx.lineTo(22,-9);ctx.closePath();
-      ctx.fillStyle=color;ctx.fill();ctx.rotate(Math.PI/2);
+function refreshObjects(){
+  const scene=scenes[index];
+  const total=index===0?2:order.length||3;
+  const progress=index===0?completed:
+    index===3?chosen.size/2:
+    index===5?chosen.size:completed;
+  $('count').textContent=progress+'／'+total;
+  if(index===1)$('instruction').textContent=scene.rule+'口令：'+order.join(' → ');
+  if(index===2)$('instruction').textContent=scene.rule+'小羊想要'+(order[completed]??'的紅包都找齊了')+'。';
+  [...$('objects').children].forEach((button,i)=>{
+    const value=values[i];
+    let icon,label,active=false,disabled=false;
+    if(index===0){
+      button.setAttribute('aria-label','有'+value+'的影子');
+      button.querySelector('.object-glyph').replaceChildren(drawShadow(value));
+      button.querySelector('.object-label').textContent='影子 '+(i+1);
+      return;
     }
-    dot(ctx,0,0,6,'#ffdf8b');ctx.restore();
+    if(index===1){icon='🔔';label=value+'鈴';}
+    if(index===2){icon={金魚:'🐟',橘子:'🍊'}[value];label=value+'紅包';}
+    if(index===3){
+      active=chosen.has(i);
+      const visible=active||openCards.includes(i);
+      icon=visible?value:'▧';label=active?'已配對':visible?'已翻開':'翻牌';
+      disabled=active;
+    }
+    if(index===5){
+      active=chosen.has(i);
+      icon=value?(active?'⭐':'☆'):'☁';label=value?(active?'已點亮':'暗星'):'烏雲';
+      disabled=!value;
+    }
+    button.classList.toggle('done',active);
+    button.disabled=disabled;
+    button.setAttribute('aria-label',label+'，第 '+(i+1)+' 格');
+    const graphic=button.querySelector('.object-glyph');
+    if(index===2&&value==='元寶')graphic.replaceChildren(drawYuanbao());
+    else graphic.replaceChildren(icon);
+    button.querySelector('.object-label').textContent=label;
+  });
+  if(!finished&&progress===total)finishScene();
+  else updateHint();
+}
+function take(position){
+  if(finished)return;
+  $('status').textContent='';
+  if(index===0){
+    if(completed!==1)return;
+    if(values[position]!==shadowTarget()){
+      $('status').textContent='再找找。'+shadowClues[shadowTarget()].clue+'。';
+      return;
+    }
+    completed=2;
+  }else if(index===1||index===2){
+    if(values[position]!==order[completed]){
+      $('status').textContent='再試一次，這次找「'+order[completed]+'」。';
+      return;
+    }
+    completed++;
+    if(index===2)values.push(values.shift());
+    $('status').textContent=index===1?'叮！接著按下一顆。':'找對了！紅包換位置囉。';
+  }else if(index===3){
+    if(chosen.has(position)||openCards.includes(position)||openCards.length===2)return;
+    openCards.push(position);
+    if(openCards.length===2){
+      const [a,b]=openCards;
+      if(values[a]===values[b]){chosen.add(a);chosen.add(b);openCards=[];}
+      else{
+        $('status').textContent='這兩朵不一樣，再翻一次。';
+        setTimeout(()=>{openCards=[];refreshObjects();},650);
+      }
+    }
+  }else{
+    if(!values[position])return;
+    if(chosen.has(position))chosen.delete(position);
+    else if([...chosen].some(i=>Math.floor(i/3)===Math.floor(position/3)||i%3===position%3)){
+      $('status').textContent='這排或這欄已經有一顆星了。';
+      return;
+    }else chosen.add(position);
   }
+  refreshObjects();
 }
-function drawCouplet(design){
-  const {text,red,paper,pose}=design;
-  const character=flock[blessings.indexOf(design)];
-  const art=document.createElement('canvas');art.width=720;art.height=1080;
-  const ctx=art.getContext('2d');
-  const background=ctx.createLinearGradient(0,0,720,1080);
-  background.addColorStop(0,red);background.addColorStop(1,'#762f31');
-  round(ctx,0,0,720,1080,0,background);
-  for(const [inset,width] of [[30,6],[48,2]]){
-    ctx.strokeStyle=paper;ctx.lineWidth=width;ctx.strokeRect(inset,inset,720-inset*2,1080-inset*2);
+function startScene(focus=true){
+  const place=scenes[index];
+  const variant=place.variants[questions[index]];
+  values=[...(place.options??variant)];
+  order=place.options?variant:[];
+  chosen=new Set();openCards=[];completed=0;finished=false;
+  if(index===0||place.options){
+    for(let i=values.length-1;i>0;i--){
+      const j=Math.floor(Math.random()*(i+1));
+      [values[i],values[j]]=[values[j],values[i]];
+    }
   }
-  for(const x of [104,616])for(const y of [128,242,356,470,584,698,945])
-    word(ctx,'✦',x,y,y%3===0?34:22,paper);
-  [...text].forEach((letter,i)=>word(ctx,letter,360,140+143*i,120,'#fff2cd'));
-  scene(ctx,pose,character,red,paper);
-  word(ctx,character.name,360,960,23,paper);
-  word(ctx,'yisin賀歲',360,1000,29,paper);
-  return art.toDataURL('image/png');
+  $('play').hidden=false;$('reward').hidden=true;
+  $('objects').hidden=index===0||index===4;$('lamp').hidden=index!==0;
+  $('cakeBoard').hidden=index!==4;$('hint').hidden=false;$('next').hidden=true;
+  setHintVisible(false);
+  $('objects').classList.toggle('dense',values.length>3);
+  $('title').textContent=place.title;
+  $('instruction').textContent=place.rule;
+  $('status').textContent='';
+  $('next').textContent='下一個遊戲';
+  if(index!==4)$('objects').replaceChildren(...values.map((_,position)=>{
+    const button=document.createElement('button');
+    button.type='button';
+    button.className='object';
+    const icon=document.createElement('span');
+    icon.className='object-glyph';
+    icon.setAttribute('aria-hidden','true');
+    const label=document.createElement('span');
+    label.className='object-label';
+    button.append(icon,label);
+    button.addEventListener('click',()=>take(position));
+    return button;
+  }));
+  if(index!==4)refreshObjects();
+  paintTrail(roundStep);drawPlay();
+  if(index===4)startCake();
+  if(focus)$('title').focus();
 }
-function reward(){
-  const unseen=blessings.filter(({text})=>!collected.has(text));
-  const choices=unseen.length?unseen:blessings.filter((_,i)=>i!==previous);
-  const design=choices[Math.floor(Math.random()*choices.length)];
-  const {text,action}=design;
-  const preview=drawCouplet(design);
-  const png=Uint8Array.from(atob(preview.split(',')[1]),character=>character.charCodeAt(0));
-  posterFile=new File([png],text+'.png',{type:'image/png'});
-  if(posterUrl)URL.revokeObjectURL(posterUrl);
-  posterUrl=URL.createObjectURL(posterFile);
-  $('poster').src=preview;$('poster').alt=text+'，'+action;
-  $('download').href=posterUrl;$('download').download=posterFile.name;
-  $('saveStatus').textContent=saveHint;
-  $('share').hidden=!navigator.canShare?.({files:[posterFile]});
-  previous=blessings.indexOf(design);
-  collected.add(text);
-  try{localStorage.setItem(collectionKey,JSON.stringify([...collected]));}catch{}
-  $('collection').textContent=collected.size===blessings.length
-    ?'六款春聯都集齊了！'
-    :'已蒐集 '+collected.size+'／'+blessings.length+' 款，集齊前每次都會抽到新款。';
-  $('play').hidden=true;$('reunion').hidden=true;$('reward').hidden=false;$('download').focus();
+function drawReward(){
+  let collected=[];
+  try{
+    const saved=JSON.parse(localStorage.getItem(collectionKey)??'[]');
+    if(Array.isArray(saved))collected=greetings.filter(name=>saved.includes(name));
+  }catch{}
+  const unseen=greetings.filter(name=>!collected.includes(name));
+  const choices=unseen.length?unseen:greetings;
+  const text=choices[Math.floor(Math.random()*choices.length)];
+  if(!collected.includes(text))collected.push(text);
+  try{localStorage.setItem(collectionKey,JSON.stringify(collected));}catch{}
+  $('poster').src=paths[text];$('poster').alt=text+'，'+flock[greetings.indexOf(text)].name+'賀歲春聯';
+  $('download').href=paths[text];$('download').download=text+'.png';
+  $('play').hidden=true;$('reward').hidden=false;$('rewardTitle').focus();
 }
-$('download').addEventListener('click',()=>{
-  $('saveStatus').textContent='請查看瀏覽器的下載清單。也可以長按上方圖片儲存。';
+$('hint').addEventListener('click',showHint);
+$('lamp').addEventListener('click',()=>{
+  if(index!==0||completed!==0)return;
+  completed=1;
+  $('lamp').hidden=true;$('objects').hidden=false;
+  const target=shadowClues[shadowTarget()];
+  $('instruction').textContent='找出'+target.name+'。'+target.clue+'。';
+  drawPlay();refreshObjects();$('objects').firstElementChild.focus();
 });
-$('share').onclick=async()=>{
-  if(!posterFile)return;
-  try{await navigator.share({files:[posterFile]});}
-  catch(error){
-    if(error.name!=='AbortError')$('saveStatus').textContent='此瀏覽器無法分享檔案。請長按上方圖片儲存。';
-  }
-};
-$('replay').onclick=()=>{
-  if(posterUrl)URL.revokeObjectURL(posterUrl);
-  posterUrl=null;posterFile=null;$('poster').removeAttribute('src');$('download').removeAttribute('href');
-  selectedVariants=drawVariantSet(selectedVariants);
-  index=0;secondRoom=false;initialize();canvas.focus();
-};
-try{
-  const [saved,part]=(localStorage.getItem(progressKey)??'').split(':').map(Number);
-  if(Number.isInteger(saved)&&saved>=0&&saved<levels.length){
-    index=saved;secondRoom=part===1&&Boolean(levels[index].nextRoom);
-  }
-  const picks=JSON.parse(localStorage.getItem(variantsKey)??'null');
-  if(Array.isArray(picks)&&picks.length===variants.length&&picks.every((pick,i)=>
-    Number.isInteger(pick)&&pick>=0&&pick<variants[i].length))selectedVariants=picks;
-}catch{}
-selectedVariants??=drawVariantSet();
-initialize();
+$('next').addEventListener('click',()=>{
+  if(!finished||$('next').hidden)return;
+  roundStep++;
+  index=roundGames[roundStep];
+  startScene();
+});
+$('replay').addEventListener('click',()=>startRound(true));
+startRound(false);
 </script>
+</body>
 </html>
-
